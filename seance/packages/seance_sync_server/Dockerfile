@@ -48,7 +48,7 @@ RUN python3 scripts/licenses/dart-runtime-licenses.py --out /tmp/dart-runtime \
          --title seance-sync -o /out/notices/Third-Party-Notices.txt
 
 # ---- runtime stage ----
-FROM debian:stable-slim@sha256:fbfb4059d2127120aa05b6e6064523d2102552f0cf0026ddf0701c12f1f8f3e0 AS base
+FROM debian:stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab AS base
 
 FROM base
 RUN apt-get update \
