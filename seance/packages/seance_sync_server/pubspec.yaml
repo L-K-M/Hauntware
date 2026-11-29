@@ -19,7 +19,7 @@ dependencies:
   # prebuilt, hash-checked libsqlite3 (public domain) beside the
   # executable. `dart compile exe` refuses hooks: build the server with
   # `dart build cli`, whose bundle/lib carries the library.
-  sqlite3: ^3.9.1
+  sqlite3: ^3.9.2
   args: ^2.5.0
 
 dev_dependencies:
