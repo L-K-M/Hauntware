@@ -214,28 +214,30 @@ void main() {
       tab: SettingsWindowTab.appearance,
     );
 
-    final size = find.byType(EditorTextSizeSection);
-    await tester.ensureVisible(size);
+    // The tab's list builds lazily, and the theme editor above is tall:
+    // the order is the list's, and each row is scrolled to before use.
+    final page = find.byKey(const PageStorageKey(SettingsWindowTab.appearance));
+    final rows =
+        (tester.widget<ListView>(page).childrenDelegate
+                as SliverChildListDelegate)
+            .children
+            .map((row) => row.runtimeType)
+            .where((type) => type != SizedBox);
+    expect(rows, [AppearanceSection, EditorTextSizeSection, EditorFontSection]);
+    final list = find.descendant(of: page, matching: find.byType(Scrollable));
+
+    final slider = find.byKey(const ValueKey('editor.textSize'));
+    await tester.scrollUntilVisible(slider, 200, scrollable: list.first);
     await tester.pumpAndSettle();
-    expect(
-      tester.getRect(size).top,
-      greaterThan(tester.getRect(find.byType(AppearanceSection)).top),
-    );
     expect(find.text('14 pt'), findsOneWidget);
-    tester
-        .widget<Slider>(find.byKey(const ValueKey('editor.textSize')))
-        .onChanged!(20);
+    tester.widget<Slider>(slider).onChanged!(20);
     await tester.pump();
     expect(textSize.value, 20);
     expect(find.text('20 pt'), findsOneWidget);
 
-    final fontSection = find.byType(EditorFontSection);
-    await tester.ensureVisible(fontSection);
+    final ligatures = find.byKey(const ValueKey('editor.ligatures'));
+    await tester.scrollUntilVisible(ligatures, 200, scrollable: list.first);
     await tester.pumpAndSettle();
-    expect(
-      tester.getRect(fontSection).top,
-      greaterThan(tester.getRect(size).top),
-    );
     await tester.tap(find.byKey(const ValueKey('editor.ligatures')));
     await tester.pump();
     expect(font.value.ligatures, EditorLigatures.off);
