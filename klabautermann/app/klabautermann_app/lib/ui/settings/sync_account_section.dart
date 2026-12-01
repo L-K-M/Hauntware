@@ -159,10 +159,11 @@ class SyncAccountSection extends StatelessWidget {
   }
 }
 
-/// How the latest sync went, as Séance's Sync tab says it: under way, why
-/// it failed, the unconfirmed passphrase that asks for a sign-in again,
-/// what stays on this device, or when it last succeeded. Nothing before the
-/// first sync of this run.
+/// How the latest sync went, as Séance's Sync tab says it: under way, or
+/// every problem that holds (why it failed or the unconfirmed passphrase
+/// that asks for a sign-in again, and what stays on this device, which can
+/// hold at the same time), or else when it last succeeded. Nothing before
+/// the first sync of this run.
 class _SyncStatusLine extends StatelessWidget {
   const _SyncStatusLine({required this.sync});
 
@@ -174,37 +175,48 @@ class _SyncStatusLine extends StatelessWidget {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall;
     if (sync.busy) {
-      return Row(
-        children: [
-          const SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(l10n.settingsSyncSyncing, style: style)),
-        ],
+      return Semantics(
+        liveRegion: true,
+        child: Row(
+          children: [
+            const SizedBox.square(
+              dimension: 12,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.settingsSyncSyncing, style: style)),
+          ],
+        ),
       );
     }
-    final problem = switch (sync) {
+    final failure = sync.lastFailure;
+    final problems = [
       // A refused session is the failure that asks for a sign-in again. A
       // full account is said with what waits, as the held notice says it.
-      SyncSignInSettings(lastFailure: final failure?)
-          when failure != SyncFailure.accountFull =>
-        syncFailureMessage(l10n, failure),
-      SyncSignInSettings(needsSignIn: true) => l10n.syncPassphraseUnverified,
-      _ => syncHeldMessage(
+      if (failure != null && failure != SyncFailure.accountFull)
+        syncFailureMessage(l10n, failure)
+      else if (sync.needsSignIn)
+        l10n.syncPassphraseUnverified,
+      ?syncHeldMessage(
         l10n,
         accountFull: sync.accountFull,
         awaitingSpace: sync.recordsAwaitingSpace,
         tooLarge: sync.recordsTooLarge,
       ),
-    };
-    if (problem != null) {
+    ];
+    if (problems.isNotEmpty) {
       return Semantics(
         liveRegion: true,
-        child: Text(
-          problem,
-          style: style?.copyWith(color: theme.colorScheme.error),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            for (final problem in problems)
+              Text(
+                problem,
+                style: style?.copyWith(color: theme.colorScheme.error),
+              ),
+          ],
         ),
       );
     }

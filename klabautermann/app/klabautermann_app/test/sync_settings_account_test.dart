@@ -1,10 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:klabautermann_app/controllers/pin_publication_controller.dart'
+    show PinPublicationSettings;
+import 'package:klabautermann_app/controllers/sync_controller.dart'
+    show SyncSignInSettings;
 import 'package:klabautermann_app/controllers/sync_secrets_controller.dart';
+import 'package:klabautermann_app/l10n/app_localizations.dart';
+import 'package:klabautermann_app/ui/settings/sync_account_section.dart';
 import 'package:klabautermann_core/klabautermann_core.dart';
 
 import 'support/harness.dart';
 import 'support/sync_sign_in.dart';
+
+/// An enrolled account in a scripted state, for the status line.
+final class _Status extends ChangeNotifier implements SyncSignInSettings {
+  _Status({
+    this.busy = false,
+    this.needsSignIn = false,
+    this.accountFull = false,
+    this.recordsAwaitingSpace = 0,
+    this.recordsTooLarge = 0,
+    this.lastSyncedAt,
+    this.lastFailure,
+  });
+
+  @override
+  SyncAccountInfo? get account => testSyncAccount;
+  @override
+  final bool busy;
+  @override
+  final bool needsSignIn;
+  @override
+  final bool accountFull;
+  @override
+  final int recordsAwaitingSpace;
+  @override
+  final int recordsTooLarge;
+  @override
+  final DateTime? lastSyncedAt;
+  @override
+  final SyncFailure? lastFailure;
+  @override
+  PinPublicationSettings? get pinPublication => null;
+
+  @override
+  Future<SyncStatus> signIn({
+    required String baseUrl,
+    required String username,
+    required String password,
+    required String encryptionPassphrase,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<SyncStatus> syncNow() => throw UnimplementedError();
+}
 
 /// Settings > Sync's account section on a phone (03 §4.3): the sign-in in
 /// place, as Séance's and Poltergeist's Sync tabs have it, then the
@@ -175,5 +224,92 @@ void main() {
       find.widgetWithText(TextField, 'Server address'),
     );
     expect(address.controller!.text, testSyncAccount.baseUrl);
+  });
+
+  group('the status line', () {
+    const unreachable =
+        'The sync server could not be reached. Check the address and your '
+        'connection.';
+    const unverified = 'No record on the account has confirmed';
+    const tooLarge =
+        '1 change is too large for the sync server. It stays on this device '
+        'until it is smaller.';
+
+    Future<void> pump(WidgetTester tester, _Status status) async {
+      addTearDown(status.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ListView(children: [SyncAccountSection(sync: status)]),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('says a sync is under way, over anything else', (tester) async {
+      await pump(
+        tester,
+        _Status(busy: true, lastFailure: SyncFailure.unreachable),
+      );
+
+      expect(find.text('Syncing…'), findsOneWidget);
+      expect(find.text(unreachable), findsNothing);
+    });
+
+    testWidgets('says why a sync failed and what stays on this device', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        _Status(lastFailure: SyncFailure.unreachable, recordsTooLarge: 1),
+      );
+
+      expect(find.text(unreachable), findsOneWidget);
+      expect(find.text(tooLarge), findsOneWidget);
+    });
+
+    testWidgets('an unconfirmed passphrase does not hide what stays on this '
+        'device', (tester) async {
+      await pump(tester, _Status(needsSignIn: true, recordsTooLarge: 1));
+
+      expect(find.textContaining(unverified), findsOneWidget);
+      expect(find.text(tooLarge), findsOneWidget);
+    });
+
+    testWidgets('a full account is said once, with what waits', (tester) async {
+      await pump(
+        tester,
+        _Status(
+          lastFailure: SyncFailure.accountFull,
+          accountFull: true,
+          recordsAwaitingSpace: 2,
+        ),
+      );
+
+      expect(
+        find.text(
+          'The sync account is full, so 2 changes wait on this device. They '
+          'sync once the account has room.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'The sync account is full. Changes stay on this device and sync '
+          'once the account has room.',
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('with nothing wrong, says when a sync last succeeded', (
+      tester,
+    ) async {
+      await pump(tester, _Status(lastSyncedAt: DateTime.now()));
+
+      expect(find.textContaining('Last synced at'), findsOneWidget);
+    });
   });
 }
