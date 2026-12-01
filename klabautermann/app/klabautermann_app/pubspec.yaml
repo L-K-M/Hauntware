@@ -24,12 +24,12 @@ dependencies:
   # pinned to the versions the siblings run. Older releases need win32 5,
   # which package_info_plus 10.2.2 below rules out for the
   # flutter_secure_storage_windows reason given there.
-  file_picker: 13.3.3
+  file_picker: 13.4.1
   file_selector: 1.1.0
   share_plus: 13.3.1
   # ALR-01's system notifications for raised alerts (03 §7.19; BSD-3,
   # approved by the owner on 2026-10-10, D10).
-  flutter_local_notifications: 22.3.3
+  flutter_local_notifications: 23.0.4
   # gen-l10n's generated localizations use intl primitives.
   intl: 0.20.3
   # The engine-isolate protocol and client the app composes over (03 D18).

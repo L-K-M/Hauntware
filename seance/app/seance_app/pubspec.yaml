@@ -85,12 +85,12 @@ dependencies:
   package_info_plus: ^10.2.2
   # Streams Android document-provider selections through a cached file instead
   # of requiring a stable filesystem path or loading the whole file into Dart.
-  file_picker: ^13.3.3
+  file_picker: ^13.4.1
   cross_file: ^0.3.5+4
   # Hashes managed local edits without loading them into memory.
   crypto: ^3.0.6
   # Local-file drops on desktop (and Android drag/drop where the OS provides it).
-  desktop_drop: ^0.8.0
+  desktop_drop: ^0.8.4
   # Opens a downloaded cache file with the platform's associated application.
   open_file: ^4.0.0
   # Native share sheets for exported remote files.
@@ -115,14 +115,14 @@ dependencies:
   posix: ^6.5.0
   # Rasterizes an SVG picked as a server badge image; the engine's own codecs
   # read only bitmaps (lib/services/badge_image.dart).
-  flutter_svg: ^2.3.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   # Mock network lifetimes at the AppServices boundary.
   http: ^1.6.0
   # The errors a real handshake fails with, for tests that replay one at
   # AppState's SSH boundary. Pinned to the version seance_core pins.
-  dartssh2: 4.1.0
+  dartssh2: 4.2.0
   # Deterministic timer control for the termination-watchdog tests —
   # real-time waits race under a loaded CI runner.
   fake_async: ^1.3.3
