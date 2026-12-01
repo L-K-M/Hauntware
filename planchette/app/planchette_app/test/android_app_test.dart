@@ -7,6 +7,7 @@ import 'package:ghost_ui/ghost_ui.dart' show commandPaletteQueryKey;
 import 'package:planchette_app/android_app.dart';
 import 'package:planchette_app/planchette_app.dart';
 import 'package:planchette_app/services/document_workspace.dart';
+import 'package:planchette_app/services/settings_dialog.dart';
 
 import 'services/document_workspace_test.dart'
     show FakeDialogs, MemoryDocuments;
@@ -123,6 +124,28 @@ void main() {
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
+
+  testWidgets('the Android app bar opens Settings from its gear', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final workspace = DocumentWorkspace(
+      store: MemoryDocuments(),
+      dialogs: FakeDialogs(),
+    );
+    addTearDown(workspace.dispose);
+    workspace.newDocument();
+    await tester.pumpWidget(
+      PlanchetteApp(workspace: workspace, settings: testSettings()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsDialog), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets('Android commands fit a phone above the keyboard', (
     tester,

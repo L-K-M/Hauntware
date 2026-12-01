@@ -10,6 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   write through symbolic links.
 
 ### Added
+- On Android, the app bar has a Settings gear beside Commands, as
+  Séance's, Poltergeist's and Klabautermann's phone bars do. Settings
+  was reachable only through Commands before.
 - `ghost_editors` package: the external editor registry, its persisted
   codec, per-extension defaults, launcher and Settings section, shared by
   Séance and Poltergeist instead of a copy in each app. Each app keeps its
