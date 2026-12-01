@@ -347,7 +347,6 @@ class _QuitConfirmationDialog extends StatelessWidget {
       actions: [
         TextButton(
           key: const ValueKey('quit-cancel'),
-          autofocus: true,
           onPressed: () => Navigator.of(context).pop(QuitChoice.cancel),
           child: const Text('Cancel'),
         ),
@@ -357,8 +356,11 @@ class _QuitConfirmationDialog extends StatelessWidget {
             onPressed: () => Navigator.of(context).pop(QuitChoice.saveAll),
             child: const Text('Save All'),
           ),
+        // Quit is the default button. Return activates the focused button,
+        // so Quit takes the focus; Escape and a click outside still cancel.
         FilledButton(
           key: const ValueKey('quit-confirm'),
+          autofocus: true,
           style: FilledButton.styleFrom(
             backgroundColor: colors.error,
             foregroundColor: colors.onError,
