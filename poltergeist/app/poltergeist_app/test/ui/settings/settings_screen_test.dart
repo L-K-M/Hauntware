@@ -95,6 +95,18 @@ void main() {
       (tab as Tab).text,
   ];
 
+  /// A tab's sections in order, read from its list rather than its layout:
+  /// the list builds lazily, so a row below the fold may not exist yet.
+  List<Type> rowsOf(WidgetTester tester, SettingsWindowTab tab) => [
+    for (final row
+        in (tester
+                    .widget<ListView>(find.byKey(PageStorageKey(tab)))
+                    .childrenDelegate
+                as SliverChildListDelegate)
+            .children)
+      if (row is! SizedBox) row.runtimeType,
+  ];
+
   testWidgets('opens as a route on the tab asked for, with every tab the app '
       'has, and closes with Back', (tester) async {
     final backup = FakeBackupSettings();
@@ -214,17 +226,16 @@ void main() {
       tab: SettingsWindowTab.appearance,
     );
 
-    // The tab's list builds lazily, and the theme editor above is tall:
-    // the order is the list's, and each row is scrolled to before use.
-    final page = find.byKey(const PageStorageKey(SettingsWindowTab.appearance));
-    final rows =
-        (tester.widget<ListView>(page).childrenDelegate
-                as SliverChildListDelegate)
-            .children
-            .map((row) => row.runtimeType)
-            .where((type) => type != SizedBox);
-    expect(rows, [AppearanceSection, EditorTextSizeSection, EditorFontSection]);
-    final list = find.descendant(of: page, matching: find.byType(Scrollable));
+    // The theme editor above is tall: each row is scrolled to before use.
+    expect(rowsOf(tester, SettingsWindowTab.appearance), [
+      AppearanceSection,
+      EditorTextSizeSection,
+      EditorFontSection,
+    ]);
+    final list = find.descendant(
+      of: find.byKey(const PageStorageKey(SettingsWindowTab.appearance)),
+      matching: find.byType(Scrollable),
+    );
 
     final slider = find.byKey(const ValueKey('editor.textSize'));
     await tester.scrollUntilVisible(slider, 200, scrollable: list.first);
@@ -257,11 +268,23 @@ void main() {
     );
 
     expect(tabLabels(tester), ['Editing']);
+    expect(rowsOf(tester, SettingsWindowTab.editing), [
+      DoubleClickActionSection,
+      PreviewDownloadsSection,
+    ]);
     expect(find.byType(DoubleClickActionSection), findsOneWidget);
-    expect(
-      tester.getRect(find.byType(PreviewDownloadsSection)).top,
-      greaterThan(tester.getRect(find.byType(DoubleClickActionSection)).top),
-    );
+  });
+
+  testWidgets('an app lock alone gives Settings its General tab', (
+    tester,
+  ) async {
+    final lock = _AppLock();
+    addTearDown(lock.dispose);
+    await open(tester, SettingsSections(appLock: lock));
+
+    expect(tabLabels(tester), ['General']);
+    expect(find.byType(AppLockSection), findsOneWidget);
+    expect(find.byKey(const ValueKey('updates.checkEnabled')), findsNothing);
   });
 
   testWidgets('with only a theme to set, Settings is Appearance alone', (

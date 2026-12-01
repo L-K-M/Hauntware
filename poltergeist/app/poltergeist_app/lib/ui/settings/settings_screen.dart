@@ -86,7 +86,8 @@ final class SettingsSections {
 
   /// The tabs with something to show, in [SettingsWindowTab] order.
   List<SettingsWindowTab> get tabs => [
-    if (general != null || directoryGrouping != null) SettingsWindowTab.general,
+    if (general != null || appLock != null || directoryGrouping != null)
+      SettingsWindowTab.general,
     if (appearance != null || editorTextSize != null || editorFont != null)
       SettingsWindowTab.appearance,
     if (doubleClickAction != null ||

@@ -103,7 +103,7 @@ class _SettingsWindowAppState extends State<SettingsWindowApp> {
   static SettingsSections _sectionsOf(RemoteSettings remote) =>
       SettingsSections(
         general: remote.general,
-        appLock: remote.appLock,
+        appLock: remote.offersAppLock ? remote.appLock : null,
         directoryGrouping: remote.directoryGrouping,
         appearance: remote.appearance,
         editorTextSize: remote.editorTextSize,
