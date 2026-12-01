@@ -71,16 +71,17 @@ them as previews (`release.yml`'s `client_klabautermann` job), with
 asset names starting `klabautermann-preview-` until v1.
 
 On macOS, after `flutter build macos` (or with `FLUTTER_ROOT` pointing at
-an SDK with its macOS release engine cached), `scripts/test-macos-keyboard.sh`
-and `scripts/test-macos-accessibility.sh` run the native keyboard and
-accessibility fixtures modelled on Séance's against the runner's
-`KlabautermannFlutterViewController`, copied from Séance and ledgered in
-[docs/SHARED.md](docs/SHARED.md). Neither launches the app or touches user
-data; `--stock-engine` runs the stock controller and must fail. Rerun them
-after every Flutter upgrade: both fixes rely on private engine selectors.
-Both scripts only name Klabautermann's app and controller; their body is
-the suite's `../scripts/macos-native-fixtures.sh`, shared with the
-siblings. `scripts/build.sh` and `scripts/build-flatpak.sh` are wrappers
+an SDK with its macOS release engine cached), `scripts/test-macos-keyboard.sh`,
+`scripts/test-macos-accessibility.sh` and
+`scripts/test-macos-surface-cache.sh` run the native keyboard,
+accessibility and back buffer cache fixtures modelled on Séance's against
+the runner's `KlabautermannFlutterViewController`, copied from Séance and
+ledgered in [docs/SHARED.md](docs/SHARED.md). None launches the app or
+touches user data; `--stock-engine` runs without the controller's fix and
+must fail. Rerun them after every Flutter upgrade: the fixes rely on
+private engine classes and selectors. The scripts only name
+Klabautermann's app and controller; their body is the suite's
+`../scripts/macos-native-fixtures.sh`, shared with the siblings. `scripts/build.sh` and `scripts/build-flatpak.sh` are wrappers
 of the same kind over `../scripts/product-build-common.sh` and
 `../scripts/build-flatpak-common.sh`.
 

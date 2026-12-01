@@ -246,8 +246,17 @@ compatibility boundary and the limits of the reproduction.
 checks injected Command shortcuts against the real native keyboard pipeline
 without launching the app or posting system input. See
 [the keyboard compatibility note](docs/macos-keyboard-compatibility.md) for
-the fixture, stock-engine reproduction, and limits. Both scripts only name
-Séance's app and controller; their body is the suite's
+the fixture, stock-engine reproduction, and limits.
+
+`scripts/test-macos-surface-cache.sh` gates them too. Initializing the
+controller guards Flutter's back buffer cache, which can hand the raster
+thread a surface of the wrong size and crash it (flutter/flutter#185394);
+the fixture drives the engine's own cache and surface manager without a
+window or GPU, and `--stock-engine` must fail until the pinned Flutter has
+the upstream fix. See
+[the back buffer cache crash investigation](docs/macos-surface-cache-crash.md)
+for the defect, the guard, when to remove it, and the limits. The three
+scripts only name Séance's app and controller; their body is the suite's
 `../scripts/macos-native-fixtures.sh`, shared with the sibling products.
 
 The platform folders (android/ios/linux/macos/windows) ARE committed — they

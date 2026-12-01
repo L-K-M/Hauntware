@@ -14,30 +14,37 @@ last commit at that point, which a later diff starts from.
 
 ## macOS keyboard and accessibility compatibility controller
 
-Copied at `ddb8cd690891a6967b0b42ae11a30e26e56f2c7e` (M1, A6).
+Copied at `ddb8cd690891a6967b0b42ae11a30e26e56f2c7e` (M1, A6). Brought
+in step with Séance's `1e2d5cb1a` (the back buffer size guard, which all
+four controllers carry).
 Owner: Klabautermann maintains its copy; Séance owns the canonical
 version and its documentation:
-[macos-keyboard-compatibility.md](../../seance/docs/macos-keyboard-compatibility.md)
-and [macos-accessibility-crash.md](../../seance/docs/macos-accessibility-crash.md).
-Keep the behavior in step with Séance and rerun both fixtures after every
-Flutter upgrade; both fixes depend on private engine selectors.
+[macos-keyboard-compatibility.md](../../seance/docs/macos-keyboard-compatibility.md),
+[macos-accessibility-crash.md](../../seance/docs/macos-accessibility-crash.md)
+and [macos-surface-cache-crash.md](../../seance/docs/macos-surface-cache-crash.md).
+Keep the behavior in step with Séance and rerun the three fixtures after
+every Flutter upgrade; the fixes depend on private engine classes and
+selectors.
 
 | Klabautermann file | Source (last changed) | Divergences |
 |---|---|---|
-| `klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.h` | `seance/app/seance_app/macos/Runner/SeanceFlutterViewController.h` (`f9bd1e1`) | Class renamed; provenance note in the doc comment. |
-| `klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.m` | `seance/app/seance_app/macos/Runner/SeanceFlutterViewController.m` (`f9bd1e1`) | Class, categories and the normalization function renamed from `Seance*` to `Klabautermann*`; provenance comment. Behavior identical. |
+| `klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.h` | `seance/app/seance_app/macos/Runner/SeanceFlutterViewController.h` (`1e2d5cb1a`) | Class renamed; provenance note in the doc comment. |
+| `klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.m` | `seance/app/seance_app/macos/Runner/SeanceFlutterViewController.m` (`1e2d5cb1a`) | Class, categories, the protocol and the normalization and guard functions renamed from `Seance*` to `Klabautermann*`; provenance comment. Behavior identical. |
 | `klabautermann/app/klabautermann_app/macos/Runner/Runner-Bridging-Header.h` | `seance/app/seance_app/macos/Runner/Runner-Bridging-Header.h` (`f9bd1e1`) | Imports the renamed header. |
 | `SWIFT_OBJC_BRIDGING_HEADER` in `klabautermann/app/klabautermann_app/macos/Runner/Configs/AppInfo.xcconfig` | The same setting in `seance/app/seance_app/macos/Runner/Configs/AppInfo.xcconfig` (`f9bd1e1`) | None. |
 | `klabautermann/app/klabautermann_app/macos/Runner.xcodeproj/project.pbxproj` (three file references, the Runner group entries, one Sources build file) | Séance's wiring of the same three files in `seance/app/seance_app/macos/Runner.xcodeproj/project.pbxproj` (`f9bd1e1`) | Own object ids `D7A6C0DE2F8E4A1B00000001` to `D7A6C0DE2F8E4A1B00000004`. |
 | `klabautermann/app/klabautermann_app/macos/RunnerTests/AccessibilityLifecycleTest.mm` | `seance/app/seance_app/macos/RunnerTests/AccessibilityLifecycleTest.mm` (`f9bd1e1`) | `KLABAUTERMANN_USE_GUARD` and the renamed controller. Like Séance's, compiled only by the fixture script, not by the Xcode project. |
 
 The fixture scripts are no longer copies:
-`klabautermann/scripts/test-macos-keyboard.sh` and
-`klabautermann/scripts/test-macos-accessibility.sh` set the app path, the
+`klabautermann/scripts/test-macos-keyboard.sh`,
+`klabautermann/scripts/test-macos-accessibility.sh` and
+`klabautermann/scripts/test-macos-surface-cache.sh` set the app path, the
 controller and the `KLABAUTERMANN` macro prefix, and source the suite's
 `scripts/macos-native-fixtures.sh`, which all four products share. The
-keyboard checks and the controller import are compiled from
-`scripts/macos-keyboard-fixture.mm`, so there is no per-product `.mm`.
+keyboard and back buffer cache checks and the controller import are
+compiled from `scripts/macos-keyboard-fixture.mm` and
+`scripts/macos-surface-cache-fixture.m`, so there is no per-product
+fixture source for them.
 The lifecycle test above is still Klabautermann's own copy.
 
 `MainFlutterWindow.swift` creates the controller and, since the desktop
@@ -217,8 +224,8 @@ After reviewing a divergence and updating its table row, refresh the pinned
 digest with `scripts/check-shared-ledger.py --update`.
 
 ```text
-klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.h seance/app/seance_app/macos/Runner/SeanceFlutterViewController.h 13a5f68190b53973
-klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.m seance/app/seance_app/macos/Runner/SeanceFlutterViewController.m 44ecda8208a9212c
+klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.h seance/app/seance_app/macos/Runner/SeanceFlutterViewController.h 450cb1bd7e724d2b
+klabautermann/app/klabautermann_app/macos/Runner/KlabautermannFlutterViewController.m seance/app/seance_app/macos/Runner/SeanceFlutterViewController.m 5b1a12162472c6af
 klabautermann/app/klabautermann_app/macos/Runner/Runner-Bridging-Header.h seance/app/seance_app/macos/Runner/Runner-Bridging-Header.h same
 klabautermann/app/klabautermann_app/macos/RunnerTests/AccessibilityLifecycleTest.mm seance/app/seance_app/macos/RunnerTests/AccessibilityLifecycleTest.mm same
 klabautermann/app/klabautermann_app/macos/Runner/SettingsWindow.swift seance/app/seance_app/macos/Runner/SettingsWindow.swift 48eb8a624df936fa

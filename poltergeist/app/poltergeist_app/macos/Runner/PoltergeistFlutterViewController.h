@@ -3,8 +3,10 @@
 NS_ASSUME_NONNULL_BEGIN
 
 /// Preserves injected Command shortcuts and invalidates native text fields
-/// before Flutter tears down their accessibility tree (ported from Séance's
-/// SeanceFlutterViewController, docs/PORTS.md).
+/// before Flutter tears down their accessibility tree. Initializing the
+/// class also stops Flutter's back buffer cache from handing out a surface
+/// of the wrong size (ported from Séance's SeanceFlutterViewController,
+/// docs/PORTS.md).
 @interface PoltergeistFlutterViewController : FlutterViewController
 @end
 

@@ -128,6 +128,12 @@
 
 ### Fixed
 
+- On macOS, the apps no longer crash when a window's size changes and
+  changes back while the previous frame is still on screen, as display
+  changes, full-screen toggles and resizes can do. Flutter's back buffer
+  cache could hand the renderer a buffer of the old size; each app's
+  window controller now refuses it (flutter/flutter#185394, Séance's
+  docs/macos-surface-cache-crash.md).
 - File lists in every app take the same keys: arrows, Home and End, Page
   Up and Page Down, Command+Down or Command+O to open and Command+Up for
   the parent folder on macOS, Enter, keypad Enter and Alt+Up or
