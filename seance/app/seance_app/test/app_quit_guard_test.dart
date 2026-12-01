@@ -217,7 +217,7 @@ void main() {
     expect(errors.single, isA<StateError>());
   });
 
-  testWidgets('dialog lists every risk and Cancel is autofocus', (
+  testWidgets('dialog lists every risk and Cancel vetoes the quit', (
     tester,
   ) async {
     final navigator = GlobalKey<NavigatorState>();
@@ -256,17 +256,48 @@ void main() {
     expect(find.text('dev@build:22 · Connecting'), findsOneWidget);
     expect(find.text('dev@deploy:22 · Connected'), findsOneWidget);
     expect(find.byType(SingleChildScrollView), findsOneWidget);
-    expect(
-      tester
-          .widget<TextButton>(find.byKey(const ValueKey('quit-cancel')))
-          .autofocus,
-      isTrue,
-    );
 
     await tester.tap(find.byKey(const ValueKey('quit-cancel')));
     await tester.pumpAndSettle();
     expect(await decision, isFalse);
   });
+
+  testWidgets('Return chooses Quit, the default button', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await _pumpNavigator(tester, navigator);
+    final layouts = {
+      // Unsaved files add Save All between Cancel and Quit.
+      'with Save All': _hazards(),
+      'without Save All': QuitRiskSnapshot(
+        activeSessions: const [
+          QuitActiveSession(
+            label: 'Build',
+            target: 'dev@build:22',
+            status: QuitSessionStatus.connected,
+          ),
+        ],
+      ),
+    };
+
+    for (final MapEntry(key: layout, value: snapshot) in layouts.entries) {
+      // A fresh guard for each layout: an accepted quit stays accepted.
+      final guard = AppQuitGuard(
+        navigatorKey: navigator,
+        snapshotOverride: () => snapshot,
+      );
+      final decision = guard.confirmClose();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      // Checked before awaiting: a key that closed nothing would leave the
+      // decision pending forever.
+      expect(find.text('Quit Séance?'), findsNothing, reason: layout);
+      // Cancel answers false, and so does Save All here: the snapshot's
+      // editor has no mounted state to save.
+      expect(await decision, isTrue, reason: layout);
+    }
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('Escape and barrier dismissal both veto the quit', (
     tester,

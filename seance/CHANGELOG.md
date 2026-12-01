@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Return quits from the quit confirmation.** When Séance asks before
+  quitting with unsaved files or active sessions, Return now chooses
+  Quit, the default button, instead of Cancel. Like clicking Quit, it
+  discards unsaved changes; press Escape to cancel, or choose Save All
+  to keep them.
+
 - **Link reviews work like Poltergeist's.** When `seance://connect`
   links wait behind a review, the review lists all of them, and you open
   the hidden ones before Discard waiting links is available. Discard
