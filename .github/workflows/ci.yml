@@ -1810,6 +1810,10 @@ jobs:
         if: matrix.target == 'macos'
         working-directory: planchette
         run: scripts/test-macos-accessibility.sh
+      - name: Native back buffer sizes
+        if: matrix.target == 'macos'
+        working-directory: planchette
+        run: scripts/test-macos-surface-cache.sh
       # A release-only startup failure leaves a running app without its UI;
       # unit tests run with asserts on and never see one. The title is the
       # new document's, which only Dart sets.
@@ -1963,6 +1967,10 @@ jobs:
         if: matrix.target == 'macos'
         working-directory: seance
         run: scripts/test-macos-keyboard.sh
+      - name: Test native back buffer sizes
+        if: matrix.target == 'macos'
+        working-directory: seance
+        run: scripts/test-macos-surface-cache.sh
       # A release-only startup failure leaves a running app without its UI;
       # unit tests run with asserts on and never see one. The window shows
       # once Dart has restored it (macOS) or on the first frame (Linux,
@@ -2170,6 +2178,10 @@ jobs:
         if: matrix.target == 'macos'
         working-directory: poltergeist
         run: bash scripts/test-macos-keyboard.sh
+      - name: Test native back buffer sizes
+        if: matrix.target == 'macos'
+        working-directory: poltergeist
+        run: bash scripts/test-macos-surface-cache.sh
       # A release-only startup failure leaves a running app without its UI;
       # unit tests run with asserts on and never see one. The window shows
       # after Dart mounts the app (macOS, where File is a Dart menu) or on
@@ -2379,6 +2391,10 @@ jobs:
         if: matrix.target == 'macos'
         working-directory: klabautermann
         run: scripts/test-macos-keyboard.sh
+      - name: Test native back buffer sizes
+        if: matrix.target == 'macos'
+        working-directory: klabautermann
+        run: scripts/test-macos-surface-cache.sh
       # A release-only startup failure leaves a running app without its UI;
       # unit tests run with asserts on and never see one. The window shows
       # after Dart places it (macOS, where File is a Dart menu) or on the

@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # The native macOS fixtures shared by the products'
-# scripts/test-macos-keyboard.sh and scripts/test-macos-accessibility.sh.
-# Each wrapper sets its product's values, sources this file and calls
-# macos_keyboard_fixture "$@" or macos_accessibility_fixture "$@":
+# scripts/test-macos-keyboard.sh, scripts/test-macos-accessibility.sh and
+# scripts/test-macos-surface-cache.sh. Each wrapper sets its product's
+# values, sources this file and calls macos_keyboard_fixture "$@",
+# macos_accessibility_fixture "$@" or macos_surface_cache_fixture "$@":
 #
 #   repo_root           the product root
 #   FIXTURE_PRODUCT     lower-case product name; prefixes the temporary
@@ -14,10 +15,11 @@
 #                       macos/RunnerTests/AccessibilityLifecycleTest.mm
 #                       reads <prefix>_USE_GUARD
 #
-# The keyboard checks are scripts/macos-keyboard-fixture.mm, compiled
+# The keyboard checks are scripts/macos-keyboard-fixture.mm and the back
+# buffer cache checks scripts/macos-surface-cache-fixture.m, each compiled
 # once per product against that product's controller; the accessibility
-# checks are each app's own lifecycle test. Both build against the cached
-# Flutter release engine, and neither starts a Dart application or posts
+# checks are each app's own lifecycle test. All build against the cached
+# Flutter release engine, and none starts a Dart application or posts
 # input to the system.
 # shellcheck disable=SC2154  # repo_root and FIXTURE_* come from the wrapper
 
@@ -48,11 +50,10 @@ _macos_fixture_engine() {
   fi
 }
 
-# The keyboard fixture; --stock-engine runs the same checks against the
-# stock FlutterViewController (it must fail its first assertion).
-macos_keyboard_fixture() {
-  _macos_fixture_engine keyboard
-
+# Sets controller_flags for a fixture compiled against the product's
+# controller from the wrapper's arguments: FIXTURE_USE_CONTROLLER=1, or 0
+# for --stock-engine.
+_macos_fixture_controller_flags() {
   controller_flags=(-DFIXTURE_USE_CONTROLLER=1)
   if [[ $# == 1 && "$1" == --stock-engine ]]; then
     controller_flags=(-DFIXTURE_USE_CONTROLLER=0)
@@ -65,6 +66,13 @@ macos_keyboard_fixture() {
     "-DFIXTURE_CONTROLLER_HEADER=\"$FIXTURE_CONTROLLER.h\""
     "-DFIXTURE_CONTROLLER_CLASS=$FIXTURE_CONTROLLER"
   )
+}
+
+# The keyboard fixture; --stock-engine runs the same checks against the
+# stock FlutterViewController (it must fail its first assertion).
+macos_keyboard_fixture() {
+  _macos_fixture_engine keyboard
+  _macos_fixture_controller_flags "$@"
 
   test_dir="$(mktemp -d "${TMPDIR:-/tmp}/$FIXTURE_PRODUCT-keyboard.XXXXXX")"
   trap 'rm -rf "$test_dir"' EXIT
@@ -109,4 +117,31 @@ macos_accessibility_fixture() {
     -x objective-c++ "$runner_dir/$FIXTURE_CONTROLLER.m" \
     -o "$test_dir/accessibility-test"
   "$test_dir/accessibility-test"
+}
+
+# The back buffer cache fixture; --stock-engine runs the same checks
+# without initializing the controller, so its size guard is never
+# installed (it must fail while the bundled engine has
+# flutter/flutter#185394).
+macos_surface_cache_fixture() {
+  _macos_fixture_engine "back buffer cache"
+  _macos_fixture_controller_flags "$@"
+
+  test_dir="$(mktemp -d "${TMPDIR:-/tmp}/$FIXTURE_PRODUCT-surface-cache.XXXXXX")"
+  trap 'rm -rf "$test_dir"' EXIT
+  runner_dir="$repo_root/$FIXTURE_APP/macos/Runner"
+  # Compile the actual controller against the bundled engine. The
+  # executable drives the engine's own cache and surface manager; it opens
+  # no window, presents nothing and starts no Dart application.
+  xcrun clang -fobjc-arc -F "$framework_dir" -I "$runner_dir" \
+    -c "$runner_dir/$FIXTURE_CONTROLLER.m" \
+    -o "$test_dir/controller.o"
+  xcrun clang -fobjc-arc -framework Cocoa -framework Metal \
+    -framework QuartzCore -framework FlutterMacOS \
+    -F "$framework_dir" -I "$runner_dir" \
+    -Wl,-rpath,"$framework_dir" "${controller_flags[@]}" \
+    "$MACOS_FIXTURES_DIR/macos-surface-cache-fixture.m" \
+    "$test_dir/controller.o" \
+    -o "$test_dir/surface-cache-test"
+  "$test_dir/surface-cache-test"
 }

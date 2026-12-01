@@ -1,5 +1,6 @@
 #import "PlanchetteFlutterViewController.h"
 #import <IOKit/hidsystem/IOLLEvent.h>
+#import <objc/runtime.h>
 
 // Flutter marks shortcuts received by its text input plugin so an unhandled
 // event can continue to the native menus. These selectors are runtime-only;
@@ -89,7 +90,74 @@ static int64_t PlanchetteSemanticsUpdateViewId(const void* update) {
 - (void)setPlatformNode:(void *)node;
 @end
 
+// Flutter's macOS back buffer cache can hand out a surface of another size
+// than the one requested (flutter/flutter#185394). When the frame size goes
+// A, B, A while the window server still holds the first A surface, the
+// cache ends up holding both sizes and returns its youngest idle surface.
+// Impeller then wraps a texture that disagrees with the backing store,
+// drops the render target's color attachment without logging, and the
+// raster thread crashes dereferencing it in Canvas::SetupRenderPass.
+// Display hot-plug, full-screen toggles and window resizes produce such
+// sequences. Flutter's master fixes the cache (flutter/flutter#192522);
+// no release up to 3.50.1 contains the fix. Until the pinned Flutter does,
+// a surface of the wrong size is refused, so the surface manager allocates
+// one of the requested size. Both classes are private to the engine; the
+// native surface cache regression checks this boundary against the
+// bundled engine.
+@protocol PlanchetteBackBufferSurface <NSObject>
+@property(nonatomic, readonly) CGSize size;
+@end
+
+// Compares a type encoding copied from the runtime, then frees it.
+static BOOL PlanchetteTypeEncodingIs(char* encoding, const char* expected) {
+  const BOOL matches = encoding != NULL && strcmp(encoding, expected) == 0;
+  free(encoding);
+  return matches;
+}
+
+static void PlanchetteGuardBackBufferSizes(void) {
+  SEL removeSurface = NSSelectorFromString(@"removeSurfaceForSize:");
+  Method remove = class_getInstanceMethod(
+      NSClassFromString(@"FlutterBackBufferCache"), removeSurface);
+  Method size = class_getInstanceMethod(
+      NSClassFromString(@"FlutterSurface"), @selector(size));
+  if (remove == NULL || size == NULL ||
+      method_getNumberOfArguments(remove) != 3 ||
+      !PlanchetteTypeEncodingIs(method_copyReturnType(remove), @encode(id)) ||
+      !PlanchetteTypeEncodingIs(method_copyArgumentType(remove, 2),
+                            @encode(CGSize)) ||
+      !PlanchetteTypeEncodingIs(method_copyReturnType(size), @encode(CGSize))) {
+    NSLog(@"Flutter's back buffer cache changed; the surface size guard is "
+          @"not installed.");
+    return;
+  }
+
+  typedef id (*RemoveSurfaceForSize)(id, SEL, CGSize);
+  RemoveSurfaceForSize original =
+      (RemoveSurfaceForSize)method_getImplementation(remove);
+  IMP guarded = imp_implementationWithBlock(^id(id cache, CGSize requested) {
+    id<PlanchetteBackBufferSurface> surface =
+        original(cache, removeSurface, requested);
+    if (surface == nil || CGSizeEqualToSize(surface.size, requested)) {
+      return surface;
+    }
+    // The cache has already let go of it; dropping it here makes the
+    // surface manager allocate a surface of the requested size.
+    return nil;
+  });
+  method_setImplementation(remove, guarded);
+}
+
 @implementation PlanchetteFlutterViewController
+
++ (void)initialize {
+  if (self != [PlanchetteFlutterViewController class]) {
+    return;
+  }
+  // The app creates this controller before any Flutter view, so the
+  // process-wide guard is in place before the first surface manager.
+  PlanchetteGuardBackBufferSizes();
+}
 
 - (void)keyDown:(NSEvent*)event {
   [super keyDown:PlanchetteNormalizeCommandModifier(event)];

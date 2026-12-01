@@ -16,13 +16,14 @@ const _sourceSharedFixtures =
     r'source "$repo_root/../scripts/macos-native-fixtures.sh"';
 const _executableBits = 0x49; // 0o111
 
-/// The macOS runner's keyboard and accessibility compatibility controller,
-/// copied from Séance (docs/SHARED.md). Only a Mac can compile it or run
-/// the native fixtures (scripts/test-macos-{keyboard,accessibility}.sh), so
-/// these checks keep the wiring from silently regressing on Linux CI: the
-/// main window must use the controller, Xcode must compile it into the
-/// Runner target, Swift must see it through the bridging header, and both
-/// fixtures must exercise this same source.
+/// The macOS runner's keyboard, accessibility and back buffer compatibility
+/// controller, copied from Séance (docs/SHARED.md). Only a Mac can compile
+/// it or run the native fixtures
+/// (scripts/test-macos-{keyboard,accessibility,surface-cache}.sh), so these
+/// checks keep the wiring from silently regressing on Linux CI: the main
+/// window must use the controller, Xcode must compile it into the Runner
+/// target, Swift must see it through the bridging header, and every fixture
+/// must exercise this same source.
 void main() {
   test('the main window hosts the compatibility controller', () {
     final window = readSource('$_runnerDir/MainFlutterWindow.swift');
@@ -31,7 +32,7 @@ void main() {
     expect(
       window,
       isNot(contains(RegExp(r'\bFlutterViewController\('))),
-      reason: 'a stock controller drops both compatibility fixes',
+      reason: 'a stock controller drops the compatibility fixes',
     );
     // macos_window_utils hosts it for the integrated titlebar (03 §10.2).
     expect(
@@ -50,7 +51,7 @@ void main() {
     );
   });
 
-  test('the controller keeps both compatibility fixes', () {
+  test('the controller keeps its compatibility fixes', () {
     final header = readSource('$_runnerDir/$_controller.h');
     final source = readSource('$_runnerDir/$_controller.m');
 
@@ -65,6 +66,12 @@ void main() {
     expect(source, contains('- (void)notifySemanticsEnabledChanged'));
     expect(source, contains('- (void)dealloc'));
     expect(source, contains('[field setPlatformNode:NULL]'));
+    // Initializing the class guards Flutter's back buffer cache against
+    // handing out a surface of the wrong size (flutter/flutter#185394).
+    expect(source, contains('+ (void)initialize'));
+    expect(source, contains('KlabautermannGuardBackBufferSizes();'));
+    expect(source, contains('NSClassFromString(@"FlutterBackBufferCache")'));
+    expect(source, contains('@"removeSurfaceForSize:"'));
   });
 
   test('Swift sees the controller through the bridging header', () {
@@ -205,10 +212,34 @@ void main() {
       expect(lifecycle, contains('#define FixtureBaseController $_controller'));
     });
 
-    test('both fixture scripts are executable', () {
+    test('the back buffer cache fixture compiles this controller into the '
+        'shared checks', () {
+      final script = readSource('$_scriptsDir/test-macos-surface-cache.sh');
+      final shared = readSource(_sharedFixtures);
+      final fixture = readSource(
+        '$_suiteScriptsDir/macos-surface-cache-fixture.m',
+      );
+
+      expect(script, contains('FIXTURE_APP=app/klabautermann_app'));
+      expect(script, contains('FIXTURE_CONTROLLER=$_controller'));
+      expect(script, contains(_sourceSharedFixtures));
+      expect(script, contains(r'macos_surface_cache_fixture "$@"'));
+      expect(shared, contains(r'"$runner_dir/$FIXTURE_CONTROLLER.m"'));
+      expect(
+        shared,
+        contains(r'"$MACOS_FIXTURES_DIR/macos-surface-cache-fixture.m"'),
+      );
+      expect(fixture, contains('#if FIXTURE_USE_CONTROLLER'));
+      expect(fixture, contains('#import FIXTURE_CONTROLLER_HEADER'));
+      // Initializing the class is what installs the guard in the app.
+      expect(fixture, contains('[FIXTURE_CONTROLLER_CLASS class]'));
+    });
+
+    test('the fixture scripts are executable', () {
       for (final name in const [
         'test-macos-keyboard.sh',
         'test-macos-accessibility.sh',
+        'test-macos-surface-cache.sh',
       ]) {
         final mode = File('$_scriptsDir/$name').statSync().mode;
         expect(mode & _executableBits, _executableBits, reason: name);

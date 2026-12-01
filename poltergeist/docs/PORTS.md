@@ -2526,6 +2526,16 @@ and Séance's root Unlicense.
   exercises this boundary against the real bundled responders. The same
   correction is proposed in [Séance #144](https://github.com/L-K-M/Seance/pull/144);
   its accessibility lifecycle remains unchanged.
+- Back buffer size guard (2026-12-01, with Séance and the siblings):
+  `+initialize` wraps the engine's
+  `-[FlutterBackBufferCache removeSurfaceForSize:]` so it never hands out
+  a surface of another size than requested. The stock cache in Flutter up
+  to 3.50.1 can, and Impeller then crashes the raster thread
+  (flutter/flutter#185394; Séance's docs/macos-surface-cache-crash.md).
+  `scripts/test-macos-surface-cache.sh` runs the suite's shared fixture,
+  `../scripts/macos-surface-cache-fixture.m`, against this controller and
+  gates the macOS client build. Remove the guard once the Flutter that
+  builds the app contains flutter/flutter#192522.
 
 ## Settings window runners (D36)
 
