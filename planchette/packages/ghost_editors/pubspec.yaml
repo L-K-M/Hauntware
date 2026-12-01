@@ -4,7 +4,7 @@ description: >-
   definitions, the persisted registry codec parameterized by each app's id
   namespace and migrations, per-extension defaults, the channel/process
   launcher, and the Settings section that edits the registry.
-version: 1.9.4
+version: 1.9.5
 publish_to: none
 
 environment:

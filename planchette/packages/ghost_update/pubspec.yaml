@@ -5,7 +5,7 @@ description: >-
   Android the user-chosen APK install through ghost_apk_update. The
   checker and release types come from seance_core; each app injects its
   repository, user agent and release asset name.
-version: 1.9.4
+version: 1.9.5
 publish_to: none
 
 environment:

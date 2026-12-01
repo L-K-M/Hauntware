@@ -1,7 +1,7 @@
 name: planchette_app
 description: A focused text editor built with the shared Planchette editor.
 publish_to: none
-version: 1.9.4+1090499
+version: 1.9.5+1090599
 
 environment:
   sdk: ^3.12.0

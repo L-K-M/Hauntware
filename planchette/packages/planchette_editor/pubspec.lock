@@ -118,14 +118,14 @@ packages:
       path: "../ghost_fonts"
       relative: true
     source: path
-    version: "1.9.4"
+    version: "1.9.5"
   ghost_ui:
     dependency: "direct main"
     description:
       path: "../ghost_ui"
       relative: true
     source: path
-    version: "1.9.4"
+    version: "1.9.5"
   http:
     dependency: transitive
     description:
@@ -236,7 +236,7 @@ packages:
       path: "../planchette_core"
       relative: true
     source: path
-    version: "1.9.4"
+    version: "1.9.5"
   sky_engine:
     dependency: transitive
     description: flutter

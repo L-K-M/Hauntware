@@ -5,7 +5,7 @@ description: >-
   live, so a backgrounded app keeps working instead of being frozen.
   Android only; the apps keep the channel id and every user-facing
   string.
-version: 1.9.4
+version: 1.9.5
 publish_to: none
 
 environment:
