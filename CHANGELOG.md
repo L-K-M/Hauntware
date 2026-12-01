@@ -23,6 +23,13 @@
 
 ### Changed
 
+- Settings on Android works alike across the suite. Poltergeist's gear
+  opens Settings as a full screen with the desktop window's tabs, so its
+  sync account is in Settings, as Séance's is. In Klabautermann,
+  Settings > Sync signs in to the sync account in place and shows Sync
+  now and how the latest sync went. Planchette's phone bar has the
+  Settings gear the others have. Each product's changelog has the
+  details.
 - Séance and Poltergeist ask for an encrypted SSH key's passphrase when
   the saved one is missing or wrong. Use it for one connection, or choose
   to save it in the vault without replacing the key.
