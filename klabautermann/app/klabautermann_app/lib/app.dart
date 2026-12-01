@@ -742,6 +742,7 @@ class KlabautermannApp extends StatelessWidget {
               safety: safety,
               appLock: appLock,
               syncSecrets: syncSecrets,
+              syncSignIn: sync,
               updateChecks: updates,
               pinPublication: pinPublication,
               pinConflicts: sync,

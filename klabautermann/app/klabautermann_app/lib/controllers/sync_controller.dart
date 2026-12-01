@@ -28,6 +28,54 @@ abstract interface class PinConflictsSettings implements Listenable {
   });
 }
 
+/// What the sign-in (03 §4.3 steps 1 and 2) and Settings > Sync read and
+/// run of the sync account, apart from where it runs: [SyncController] in
+/// the app, and a copy kept over the settings link in the desktop settings
+/// window.
+abstract interface class SyncSignInSettings implements Listenable {
+  /// The enrolled account, or null.
+  SyncAccountInfo? get account;
+
+  /// Whether a sign-in or round is under way, including one the engine
+  /// started itself.
+  bool get busy;
+
+  /// Whether the next sync action should be a sign-in rather than a round:
+  /// no account yet, no record has confirmed the encryption passphrase
+  /// (03 §4.5), or the server refused the stored session.
+  bool get needsSignIn;
+
+  /// What the latest round left on this device (03 §4.4), as
+  /// [SyncController.accountFull] and the counts beside it say.
+  bool get accountFull;
+  int get recordsAwaitingSpace;
+  int get recordsTooLarge;
+
+  /// When a sign-in or round last succeeded while the app ran; null before
+  /// one, and while no account is enrolled.
+  DateTime? get lastSyncedAt;
+
+  /// Why the latest sign-in or round failed; null when it succeeded or
+  /// none has ended yet.
+  SyncFailure? get lastFailure;
+
+  /// The host key sharing assertion the sign-in offers while a release is
+  /// named (M5 plan M07); null when the app holds none.
+  PinPublicationSettings? get pinPublication;
+
+  /// Signs in to the Séance account (03 §4.3 step 1) and completes with the
+  /// engine's answer.
+  Future<SyncStatus> signIn({
+    required String baseUrl,
+    required String username,
+    required String password,
+    required String encryptionPassphrase,
+  });
+
+  /// Runs one round and completes with the engine's answer.
+  Future<SyncStatus> syncNow();
+}
+
 /// A resolution the engine refused or did not apply.
 final class PinConflictNotResolvedException implements Exception {
   const PinConflictNotResolvedException(this.message);
@@ -43,11 +91,17 @@ final class PinConflictNotResolvedException implements Exception {
 /// pushes what the engine sealed since (03 §4.4, [engineSyncPushPolicy]);
 /// a sign-in pushes nothing.
 final class SyncController extends ChangeNotifier
-    implements PinConflictsSettings {
+    implements PinConflictsSettings, SyncSignInSettings {
   /// [account] is the one the engine started with
   /// ([EngineReady.syncAccount]). [pinPublication] is what the sign-in
-  /// offers to assert, when a release is named (M5 plan M07).
-  SyncController(this._engine, {this._account, this.pinPublication}) {
+  /// offers to assert, when a release is named (M5 plan M07). [now] stamps
+  /// [lastSyncedAt].
+  SyncController(
+    this._engine, {
+    this._account,
+    this.pinPublication,
+    this._now = DateTime.now,
+  }) {
     _events = _engine.events.listen(_onEngineEvent, onDone: _onEngineDone);
     _waiting = EngineReads(
       _engine,
@@ -60,12 +114,15 @@ final class SyncController extends ChangeNotifier
 
   final EngineClient _engine;
   late final StreamSubscription<EngineEvent> _events;
+  final DateTime Function() _now;
 
+  @override
   final PinPublicationSettings? pinPublication;
 
   SyncAccountInfo? _account;
   bool _passphraseUnverified = false;
   SyncFailure? _lastFailure;
+  DateTime? _lastSyncedAt;
   bool _accountFull = false;
   int _recordsAwaitingSpace = 0;
   int _recordsTooLarge = 0;
@@ -94,8 +151,14 @@ final class SyncController extends ChangeNotifier
 
   List<SyncPinConflict> _conflicts = const [];
 
-  /// The enrolled account, or null.
+  @override
   SyncAccountInfo? get account => _account;
+
+  @override
+  DateTime? get lastSyncedAt => _lastSyncedAt;
+
+  @override
+  SyncFailure? get lastFailure => _lastFailure;
 
   @override
   List<SyncPinConflict> get conflicts => List.unmodifiable(_conflicts);
@@ -115,8 +178,11 @@ final class SyncController extends ChangeNotifier
   /// (03 §4.4). They come from any round, including one the engine started
   /// itself, and stay as they were through a round that failed for
   /// another reason, which cannot tell.
+  @override
   bool get accountFull => _accountFull;
+  @override
   int get recordsAwaitingSpace => _recordsAwaitingSpace;
+  @override
   int get recordsTooLarge => _recordsTooLarge;
 
   /// Whether records stay on this device that a round could not store:
@@ -126,20 +192,16 @@ final class SyncController extends ChangeNotifier
   bool get holdsRecords =>
       accountFull || _recordsAwaitingSpace > 0 || _recordsTooLarge > 0;
 
-  /// Whether a sign-in or round is under way, including one the engine
-  /// started itself.
+  @override
   bool get busy => _waiting.hasWaiting || _running;
 
-  /// Whether the next sync action should be a sign-in rather than a round:
-  /// no account yet, no record has confirmed the encryption passphrase
-  /// (03 §4.5), or the server refused the stored session.
+  @override
   bool get needsSignIn =>
       _account == null ||
       _passphraseUnverified ||
       _lastFailure == SyncFailure.sessionRejected;
 
-  /// Signs in to the Séance account (03 §4.3 step 1) and completes with the
-  /// engine's answer.
+  @override
   Future<SyncStatus> signIn({
     required String baseUrl,
     required String username,
@@ -156,7 +218,7 @@ final class SyncController extends ChangeNotifier
     ),
   );
 
-  /// Runs one round and completes with the engine's answer.
+  @override
   Future<SyncStatus> syncNow() => _send(
     SyncOperation.round,
     (requestId) => RunSyncRound(requestId: requestId),
@@ -281,6 +343,12 @@ final class SyncController extends ChangeNotifier
       return;
     }
     _lastFailure = event.failure;
+    if (_account == null) {
+      _lastSyncedAt = null;
+    } else if (event.phase == SyncPhase.succeeded &&
+        event.operation != SyncOperation.signOut) {
+      _lastSyncedAt = _now();
+    }
     if (_account == null) {
       _accountFull = false;
       _recordsAwaitingSpace = _recordsTooLarge = 0;

@@ -12,7 +12,14 @@
 import 'package:flutter/services.dart';
 import 'package:ghost_theme/ghost_theme.dart';
 import 'package:klabautermann_core/klabautermann_core.dart'
-    show SyncAccountInfo, SyncPinConflict, VaultRecoveryFailure;
+    show
+        SyncAccountInfo,
+        SyncFailure,
+        SyncOperation,
+        SyncPhase,
+        SyncPinConflict,
+        SyncStatus,
+        VaultRecoveryFailure;
 import 'package:planchette_editor/planchette_editor.dart' show EditorLigatures;
 
 import '../../controllers/account_size.dart';
@@ -140,6 +147,17 @@ enum SettingsLinkMethod {
   /// The Sync tab's sign-out (03 §4.3); no argument.
   signOutSync,
 
+  /// The Sync tab's sign-in (03 §4.3); the argument is an object of
+  /// [SettingsLinkKey.baseUrl], [SettingsLinkKey.username],
+  /// [SettingsLinkKey.password] and [SettingsLinkKey.encryptionPassphrase],
+  /// the answer the engine's status as [encodeSyncOutcome] writes it. The
+  /// password and passphrase cross in memory only, never in a snapshot,
+  /// as Séance's settings link carries its enrollment.
+  signInSync,
+
+  /// The Sync tab's Sync now; no argument, answered as [signInSync].
+  syncNow,
+
   /// A Servers tab toggle of FL-21's monitor set; the argument is an
   /// object of [SettingsLinkKey.serverId] and [SettingsLinkKey.monitored].
   setMonitored,
@@ -234,6 +252,32 @@ enum SettingsLinkKey {
   /// [encodeSyncAccount] writes them, or null when the app offers no
   /// sign-out (03 §4.3).
   syncAccount,
+
+  /// The sync account's state behind the Sync tab's sign-in and status
+  /// line, as [encodeSyncSignIn] writes it, or null when the app offers
+  /// no sign-in (03 §4.3).
+  syncSignIn,
+  baseUrl,
+  username,
+  password,
+  encryptionPassphrase,
+  busy,
+  needsSignIn,
+  accountFull,
+  recordsAwaitingSpace,
+  recordsTooLarge,
+
+  /// When a sign-in or round last succeeded, in milliseconds since the
+  /// epoch, or null.
+  lastSyncedAt,
+
+  /// A [SyncFailure] name, or null.
+  failure,
+
+  /// A sync operation's [SyncPhase] and [SyncOperation] names.
+  phase,
+  operation,
+  passphraseUnverified,
 
   /// One conflict's `host:port` locator, and the fingerprints of the key
   /// this device trusts and the one the other device synced.
@@ -355,6 +399,68 @@ List<Object?> encodeSyncAccount(
       [null, null, final bool busy] => (account: null, busy: busy),
       _ => (account: null, busy: false),
     };
+
+/// The sync account's state behind the Sync tab's sign-in and status line,
+/// as the snapshot carries it. No password or passphrase.
+Map<String, Object?> encodeSyncSignIn({
+  required SyncAccountInfo? account,
+  required bool busy,
+  required bool needsSignIn,
+  required bool accountFull,
+  required int recordsAwaitingSpace,
+  required int recordsTooLarge,
+  required DateTime? lastSyncedAt,
+  required SyncFailure? lastFailure,
+}) => {
+  SettingsLinkKey.baseUrl.name: account?.baseUrl,
+  SettingsLinkKey.username.name: account?.username,
+  SettingsLinkKey.busy.name: busy,
+  SettingsLinkKey.needsSignIn.name: needsSignIn,
+  SettingsLinkKey.accountFull.name: accountFull,
+  SettingsLinkKey.recordsAwaitingSpace.name: recordsAwaitingSpace,
+  SettingsLinkKey.recordsTooLarge.name: recordsTooLarge,
+  SettingsLinkKey.lastSyncedAt.name: lastSyncedAt?.millisecondsSinceEpoch,
+  SettingsLinkKey.failure.name: lastFailure?.name,
+};
+
+/// A sync operation's answer as the sign-in and Sync now carry it back:
+/// what the sign-in and the sync control say of it, without the
+/// diagnostic detail, the account size or the conflicts, which reach the
+/// window in the next snapshot.
+Map<String, Object?> encodeSyncOutcome(SyncStatus status) => {
+  SettingsLinkKey.phase.name: status.phase.name,
+  SettingsLinkKey.operation.name: status.operation.name,
+  SettingsLinkKey.baseUrl.name: status.account?.baseUrl,
+  SettingsLinkKey.username.name: status.account?.username,
+  SettingsLinkKey.failure.name: status.failure?.name,
+  SettingsLinkKey.passphraseUnverified.name: status.passphraseUnverified,
+  SettingsLinkKey.recordsAwaitingSpace.name: status.recordsAwaitingSpace,
+  SettingsLinkKey.recordsTooLarge.name: status.recordsTooLarge,
+};
+
+/// The inverse of [encodeSyncOutcome]. Both ends are the same build, so a
+/// value it did not write throws.
+SyncStatus decodeSyncOutcome(Object? value) {
+  final json = (value! as Map<Object?, Object?>).cast<String, Object?>();
+  final baseUrl = json[SettingsLinkKey.baseUrl.name] as String?;
+  final username = json[SettingsLinkKey.username.name] as String?;
+  final failure = json[SettingsLinkKey.failure.name] as String?;
+  return SyncStatus(
+    SyncPhase.values.byName(json[SettingsLinkKey.phase.name]! as String),
+    operation: SyncOperation.values.byName(
+      json[SettingsLinkKey.operation.name]! as String,
+    ),
+    account: baseUrl == null || username == null
+        ? null
+        : SyncAccountInfo(baseUrl: baseUrl, username: username),
+    failure: failure == null ? null : SyncFailure.values.byName(failure),
+    passphraseUnverified:
+        json[SettingsLinkKey.passphraseUnverified.name]! as bool,
+    recordsAwaitingSpace:
+        json[SettingsLinkKey.recordsAwaitingSpace.name]! as int,
+    recordsTooLarge: json[SettingsLinkKey.recordsTooLarge.name]! as int,
+  );
+}
 
 /// The inverse of [encodePinConflicts]; null for null, and a value it did
 /// not write reads as no conflicts.

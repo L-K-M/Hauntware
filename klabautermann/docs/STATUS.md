@@ -5,6 +5,24 @@ up next. Read [AGENTS.md](../AGENTS.md) for build/test commands and
 [../docs/design/klabautermann/](../../docs/design/klabautermann/) for the
 normative plan (`03-ARCHITECTURE.md` §2 is the decision log).
 
+## Sign-in in Settings > Sync (2026-12-01)
+
+Settings > Sync's account section (`ui/settings/sync_account_section.dart`)
+now holds the sign-in in place while no account is enrolled, the same
+two steps as the sync control's sheet (`SyncSignInForm`, presented
+inline or as the dialog). Once signed in, it shows the account, a status
+line (a sync under way, the latest failure, an unconfirmed passphrase,
+records held on this device, or when a sync last succeeded in this run),
+Sync now and the sign-out, and the sign-in again while
+`SyncController.needsSignIn`. `SyncSignInSettings` is what the section,
+the sheet and the sync control read; the desktop settings window gets a
+copy over the link (`signInSync` and `syncNow`, the `syncSignIn`
+snapshot key; the password and passphrase cross only in the call). The
+tabs carry Séance's icons and family hues. Covered by
+`sync_settings_account_test.dart` and `settings_window_test.dart`;
+still manual: the sign-in on an Android phone and in the settings window
+on each desktop.
+
 ## Shared device authentication (2026-11-17)
 
 `LocalDeviceAuthenticator` and `appLockSupportedOn` now come from

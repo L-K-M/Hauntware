@@ -8,16 +8,18 @@ import 'package:ghost_ui/ghost_ui.dart'
 import '../../controllers/account_size.dart';
 import '../../controllers/pin_publication_controller.dart';
 import '../../controllers/recovery_controller.dart';
-import '../../controllers/sync_controller.dart' show PinConflictsSettings;
+import '../../controllers/sync_controller.dart'
+    show PinConflictsSettings, SyncSignInSettings;
 import '../../controllers/sync_secrets_controller.dart';
 import '../../controllers/sync_sign_out.dart' show SyncSignOutSettings;
 import '../../l10n/app_localizations.dart';
 import '../pin_conflict_card.dart';
 import 'recovery_settings.dart';
 import 'setting_write.dart';
-import 'sync_sign_out_section.dart';
+import 'sync_account_section.dart';
 
-/// The Sync tab: the device's "sync passwords" switch (03 §4.5, SYN-02),
+/// The Sync tab: the account (03 §4.3), signed into in place, then the
+/// device's "sync passwords" switch (03 §4.5, SYN-02),
 /// in Séance's words. While on, sync rounds add the passwords and keys
 /// other devices synced to this device's vault. Once a release is offered,
 /// the host key sharing assertion too (D15, M5 plan M07).
@@ -97,6 +99,7 @@ class SyncTab extends StatelessWidget {
   const SyncTab({
     super.key,
     required this.syncSecrets,
+    this.syncSignIn,
     this.pinPublication,
     this.pinConflicts,
     this.accountSize,
@@ -105,6 +108,10 @@ class SyncTab extends StatelessWidget {
   });
 
   final SyncSecretsSettings syncSecrets;
+
+  /// As [SettingsPage.syncSignIn].
+  final SyncSignInSettings? syncSignIn;
+
   final PinPublicationSettings? pinPublication;
 
   /// The host-key quarantine diff (03 §4.9); null in tests that leave it
@@ -158,6 +165,7 @@ class SyncTab extends StatelessWidget {
         ?conflicts,
         ?accountSize,
         ?recovery,
+        // Whether an account shows when the sign-in is absent.
         ?signOut,
       ]),
       builder: (context, _) => ListView(
@@ -168,8 +176,8 @@ class SyncTab extends StatelessWidget {
               PinConflictCard(conflict: conflict, settings: conflicts),
             const SizedBox(height: 24),
           ],
-          if (signOut case final signOut? when signOut.account != null) ...[
-            SyncSignOutSection(model: signOut),
+          if (syncSignIn != null || signOut?.account != null) ...[
+            SyncAccountSection(sync: syncSignIn, signOut: signOut),
             const SizedBox(height: 24),
           ],
           Semantics(

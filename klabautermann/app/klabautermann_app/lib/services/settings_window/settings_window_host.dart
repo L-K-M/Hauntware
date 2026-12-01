@@ -27,7 +27,8 @@ import '../../controllers/pin_publication_controller.dart';
 import '../../controllers/recovery_controller.dart';
 import '../../controllers/safety_controller.dart';
 import '../../controllers/sync_secrets_controller.dart';
-import '../../controllers/sync_controller.dart' show PinConflictsSettings;
+import '../../controllers/sync_controller.dart'
+    show PinConflictsSettings, SyncSignInSettings;
 import '../../controllers/sync_sign_out.dart' show SyncSignOutSettings;
 import '../../controllers/threshold_controller.dart';
 import '../../ui/threshold_scope.dart' show ThresholdMetric;
@@ -51,6 +52,7 @@ SettingsWindowHost? settingsWindowHostFor(
   PinPublicationSettings? pinPublication,
   PinConflictsSettings? pinConflicts,
   ValueListenable<AccountSize?>? accountSize,
+  SyncSignInSettings? syncSignIn,
   SyncSignOutSettings? signOut,
   AppLockSettings? appLock,
   CadenceSettings? cadence,
@@ -77,6 +79,7 @@ SettingsWindowHost? settingsWindowHostFor(
     pinPublication: pinPublication,
     pinConflicts: pinConflicts,
     accountSize: accountSize,
+    syncSignIn: syncSignIn,
     signOut: signOut,
     appLock: appLock,
     cadence: cadence,
@@ -124,6 +127,7 @@ final class SettingsWindowHost implements QuitSettingsWindow {
     PinPublicationSettings? pinPublication,
     PinConflictsSettings? pinConflicts,
     ValueListenable<AccountSize?>? accountSize,
+    SyncSignInSettings? syncSignIn,
     SyncSignOutSettings? signOut,
     AppLockSettings? appLock,
     CadenceSettings? cadence,
@@ -149,6 +153,7 @@ final class SettingsWindowHost implements QuitSettingsWindow {
        _pinPublication = pinPublication,
        _pinConflicts = pinConflicts,
        _accountSize = accountSize,
+       _syncSignIn = syncSignIn,
        _signOut = signOut,
        _appLock = appLock,
        _cadence = cadence,
@@ -173,6 +178,7 @@ final class SettingsWindowHost implements QuitSettingsWindow {
         ?pinPublication,
         ?pinConflicts,
         ?accountSize,
+        ?syncSignIn,
         ?signOut,
         ?appLock,
         ?cadence,
@@ -213,6 +219,7 @@ final class SettingsWindowHost implements QuitSettingsWindow {
   final PinPublicationSettings? _pinPublication;
   final PinConflictsSettings? _pinConflicts;
   final ValueListenable<AccountSize?>? _accountSize;
+  final SyncSignInSettings? _syncSignIn;
   final SyncSignOutSettings? _signOut;
   final AppLockSettings? _appLock;
   final CadenceSettings? _cadence;
@@ -306,6 +313,19 @@ final class SettingsWindowHost implements QuitSettingsWindow {
       final signOut? => encodeSyncAccount(signOut.account, busy: signOut.busy),
       null => null,
     },
+    SettingsLinkKey.syncSignIn.name: switch (_syncSignIn) {
+      final sync? => encodeSyncSignIn(
+        account: sync.account,
+        busy: sync.busy,
+        needsSignIn: sync.needsSignIn,
+        accountFull: sync.accountFull,
+        recordsAwaitingSpace: sync.recordsAwaitingSpace,
+        recordsTooLarge: sync.recordsTooLarge,
+        lastSyncedAt: sync.lastSyncedAt,
+        lastFailure: sync.lastFailure,
+      ),
+      null => null,
+    },
     SettingsLinkKey.appVersion.name: _appVersion,
     SettingsLinkKey.monitorSet.name: encodeMonitorCandidates(_monitorSet.value),
     SettingsLinkKey.safety.name: encodeStoredSafety(_safety.value),
@@ -329,6 +349,9 @@ final class SettingsWindowHost implements QuitSettingsWindow {
 
   SyncSignOutSettings _requireSignOut() =>
       _signOut ?? (throw StateError('No sync sign-out'));
+
+  SyncSignInSettings _requireSyncSignIn() =>
+      _syncSignIn ?? (throw StateError('No sync sign-in'));
 
   Future<Object?> _handleCall(String name, Object? argument) async {
     // A locked app changes nothing from the settings window, which covers
@@ -413,6 +436,18 @@ final class SettingsWindowHost implements QuitSettingsWindow {
         return _requireSignOut().openConnectionsRemoved();
       case SettingsLinkMethod.signOutSync:
         await _requireSignOut().signOut();
+      case SettingsLinkMethod.signInSync:
+        final request = (argument! as Map).cast<String, Object?>();
+        final status = await _requireSyncSignIn().signIn(
+          baseUrl: request[SettingsLinkKey.baseUrl.name]! as String,
+          username: request[SettingsLinkKey.username.name]! as String,
+          password: request[SettingsLinkKey.password.name]! as String,
+          encryptionPassphrase:
+              request[SettingsLinkKey.encryptionPassphrase.name]! as String,
+        );
+        return encodeSyncOutcome(status);
+      case SettingsLinkMethod.syncNow:
+        return encodeSyncOutcome(await _requireSyncSignIn().syncNow());
       case SettingsLinkMethod.setMonitored:
         final change = (argument! as Map).cast<String, Object?>();
         await _monitorSet.setMonitored(

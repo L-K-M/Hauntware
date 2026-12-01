@@ -5231,6 +5231,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign-out did not finish. This device is still signed in.';
 
   @override
+  String get settingsSyncNow => 'Sync now';
+
+  @override
+  String get settingsSyncSyncing => 'Syncing…';
+
+  @override
+  String settingsSyncLastSyncedToday(String time) {
+    return 'Last synced at $time.';
+  }
+
+  @override
+  String settingsSyncLastSyncedOn(String date, String time) {
+    return 'Last synced on $date at $time.';
+  }
+
+  @override
   String settingsPinConflictWarning(String locator) {
     return 'A synced host key for $locator conflicts with the key this device trusts. This can mean a man-in-the-middle attack.';
   }

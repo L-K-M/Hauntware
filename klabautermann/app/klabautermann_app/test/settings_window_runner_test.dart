@@ -349,6 +349,12 @@ const _snapshotValueTypes = {
   'SecretsRestoreSummary',
   'VaultRecoveryFailure',
   'VaultRestorePolicy',
+  // A sign-in's or round's outcome, which the Sync tab's sign-in reads:
+  // plain data and enums, no engine or store entry point.
+  'SyncStatus',
+  'SyncPhase',
+  'SyncOperation',
+  'SyncFailure',
 };
 
 final _snapshotValueImport = RegExp(

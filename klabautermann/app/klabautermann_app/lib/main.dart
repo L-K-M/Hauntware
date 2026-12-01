@@ -684,6 +684,7 @@ Future<void> main(List<String> args) async {
       pinPublication: pinPublication,
       pinConflicts: sync,
       accountSize: sync.accountSize,
+      syncSignIn: sync,
       signOut: SyncSignOut(sync, fleet),
       cadence: cadence,
       cadenceCaps: cadenceCaps,
