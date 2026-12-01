@@ -42,7 +42,8 @@ flutter run -d macos   # or linux / windows
 
 From the repository root, `scripts/build.sh` builds and stages the current
 desktop platform under `dist/`. Add `--install` to install on macOS or Linux;
-the Windows build is portable.
+the Windows build is portable. `--install` also builds the Android APK where an
+Android SDK is found and installs it on the connected device.
 
 The standalone app targets Android, macOS, Linux, and Windows. Desktop server
 workspaces use an optional existing sync account. It has no telemetry or updater.
@@ -62,7 +63,9 @@ Save As. Recovery copies stay in private app storage and are excluded from
 Android backup.
 
 Build locally with `scripts/build.sh android`; add `--install` to install
-through `adb`. The release APK uses a committed public sideload key, like
+through `adb`. With no device connected the APK stays in `dist/`; with
+several, set `ANDROID_SERIAL` to one serial from `adb devices`. The release
+APK uses a committed public sideload key, like
 Séance and Poltergeist. It permits in-place upgrades but does not authenticate
 the publisher. Download APKs from this repository's releases.
 

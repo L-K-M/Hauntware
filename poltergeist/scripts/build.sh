@@ -24,16 +24,20 @@
 #   scripts/build.sh --install       # build the app for THIS host and install
 #                                    # it (macOS: /Applications/Poltergeist.app;
 #                                    # Linux: ~/.local/opt/poltergeist), then
-#                                    # reveal the installed copy
+#                                    # reveal the installed copy; also build
+#                                    # the APK and install it on the connected
+#                                    # Android device (skipped when none is)
+#   scripts/build.sh apk --install   # only the APK (ANDROID_SERIAL picks one
+#                                    # of several connected devices)
 #
 # Every produced file (.app bundle, APK, …) is also copied into dist/ at the
 # repo root — one folder with the final artifacts — and on macOS dist/ is
 # opened in the Finder when anything landed there.
 #
-# Exit status is non-zero if any requested target fails to build. Targets that
-# simply can't build on this host (no flutter, no Android SDK, app not yet
-# scaffolded) are reported as skipped, and only fail the run when you named
-# them explicitly.
+# Exit status is non-zero if any requested target fails to build or install.
+# Targets that simply can't build on this host (no flutter, no Android SDK,
+# app not yet scaffolded) are reported as skipped, and only fail the run when
+# you named them explicitly.
 set -uo pipefail
 
 # Absolute path to this script — usage() must find it after the cd below, even

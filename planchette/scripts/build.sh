@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
 # Build the desktop app for this host, or an Android APK, under dist/.
 # Usage: scripts/build.sh [--debug] [--install] [--flatpak] [app|android]
-# --install additionally installs the app for the current user/host.
+# --install additionally installs the app for the current user/host, and the
+# APK on the connected Android device through adb (skipped when none is
+# connected; ANDROID_SERIAL picks one of several). Without a named target,
+# --install builds both, the APK where an Android SDK is found.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=SCRIPTDIR/../../scripts/android-common.sh
+source "$root/../scripts/android-common.sh"
 mode=release
 install=false
 flatpak=false
 target=""
+named=false
 for argument in "$@"; do
   case "$argument" in
     --debug) mode=debug ;;
     --install) install=true ;;
     --flatpak) flatpak=true ;;
-    app) ;;
-    android) target=android ;;
+    app) named=true ;;
+    android) named=true; target=android ;;
     --help|-h)
       echo 'Usage: scripts/build.sh [--debug] [--install] [--flatpak] [app|android]'
       exit 0 ;;
@@ -35,6 +41,24 @@ if [[ "$target" == android ]] && $flatpak; then
 fi
 command -v flutter >/dev/null || { echo 'Flutter is required.' >&2; exit 1; }
 app="$root/app/planchette_app"
+
+# Build and stage dist/planchette-android.apk; under --install, install it.
+build_android() {
+  [[ -d "$app/android" ]] || { echo 'Missing committed android scaffold.' >&2; exit 1; }
+  (cd "$app" && flutter pub get && flutter build apk "--$mode")
+  local destination="$root/dist/planchette-android.apk"
+  mkdir -p "$root/dist"
+  cp "$app/build/app/outputs/flutter-apk/app-$mode.apk" "$destination"
+  echo "Built $destination"
+  if $install; then
+    install_apk_on_device "$destination"
+  fi
+}
+
+if [[ "$target" == android ]]; then
+  build_android
+  exit 0
+fi
 [[ -d "$app/$target" ]] || { echo "Missing committed $target scaffold." >&2; exit 1; }
 configuration=Release
 [[ "$mode" == debug ]] && configuration=Debug
@@ -48,18 +72,10 @@ fi
 (
   cd "$app"
   flutter pub get
-  build_target="$target"
-  [[ "$target" == android ]] && build_target=apk
-  flutter build "$build_target" "--$mode"
+  flutter build "$target" "--$mode"
 )
 mkdir -p "$root/dist"
 case "$target" in
-  android)
-    destination="$root/dist/planchette-android.apk"
-    cp "$app/build/app/outputs/flutter-apk/app-$mode.apk" "$destination"
-    if $install; then
-      adb install -r "$destination"
-    fi ;;
   macos)
     source="$app/build/macos/Build/Products/$configuration/Planchette.app"
     destination="$root/dist/Planchette.app"
@@ -132,3 +148,13 @@ DESKTOP
     fi ;;
 esac
 echo "Built $destination"
+
+# A bare --install covers the phone too: build the APK and install it on the
+# connected device, where an Android SDK is found.
+if $install && ! $named; then
+  if detect_android_sdk >/dev/null; then
+    build_android
+  else
+    echo 'Skipped the APK: no Android SDK found (set ANDROID_SDK_ROOT).'
+  fi
+fi

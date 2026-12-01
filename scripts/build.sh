@@ -9,7 +9,9 @@
 #   scripts/build.sh --debug          # forward the debug build profile
 #   scripts/build.sh --install        # build each product's app for this host
 #                                     # and install it (macOS: /Applications,
-#                                     # which then opens in the Finder)
+#                                     # which then opens in the Finder), and
+#                                     # its APK on the connected Android
+#                                     # device (skipped when none is)
 #   scripts/build.sh --check          # print the resolved config and run the
 #                                     # copy-ledger check; build nothing
 #

@@ -72,7 +72,8 @@ flutter run -d linux    # or macos / windows / a device
 
 # Everything this host can build, staged into dist/
 scripts/build.sh          # app + apk + flatpak; missing toolchains are skipped
-scripts/build.sh --install  # build + install the app for this host
+scripts/build.sh --install  # build + install the app for this host, and
+                            # the APK on a connected Android device
 ```
 
 CI (`.github/workflows/ci.yml`) runs Dart and Flutter analyze+test on every

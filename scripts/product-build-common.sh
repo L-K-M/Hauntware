@@ -4,6 +4,8 @@
 # summary. Séance, Poltergeist and Klabautermann source it; Planchette's
 # shorter build.sh is its own. Each wrapper documents its targets, usage
 # and outputs in its header comment, which is also what --help prints.
+# The Android SDK lookup and the adb install come from android-common.sh,
+# which Planchette's build.sh sources as well.
 #
 # The wrapper runs under `set -uo pipefail` (no -e: a failed target is
 # recorded and the run goes on to the summary), cds to ROOT, and sets:
@@ -30,7 +32,12 @@
 PROFILE="release"
 INSTALL=false
 declare -a REQUESTED=()
-EXPLICIT=0
+# The targets that fail instead of skipping where this host cannot build
+# them: the ones named on the command line, and the app --install adds.
+declare -a NAMED=()
+
+# shellcheck source=SCRIPTDIR/android-common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/android-common.sh" || exit 1
 
 usage() {
   # Print the leading comment block (the file header), minus the shebang.
@@ -56,11 +63,10 @@ stage() {
   echo "-- staged dist/$name"
 }
 
-# Was a given target explicitly named on the command line?
+# Was a given target named on the command line, or added by --install?
 was_named() {
-  [[ $EXPLICIT -eq 1 ]] || return 1
   local t
-  for t in "${REQUESTED[@]}"; do [[ "$t" == "$1" ]] && return 0; done
+  for t in ${NAMED[@]+"${NAMED[@]}"}; do [[ "$t" == "$1" ]] && return 0; done
   return 1
 }
 
@@ -283,18 +289,8 @@ build_app() {
 }
 
 # ---------------------------------------------------------------------------
-# An installed Android SDK is what separates "can build the APK" from a long
-# doomed Gradle run; probe the usual locations like `flutter doctor` does.
-detect_android_sdk() {
-  local c
-  for c in "${ANDROID_SDK_ROOT:-}" "${ANDROID_HOME:-}" \
-           "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
-    [[ -n "$c" && -d "$c/platforms" ]] && { echo "$c"; return 0; }
-  done
-  return 1
-}
-
-# Build the APK in $APP_DIR and stage it as dist/<stem>.apk.
+# Build the APK in $APP_DIR and stage it as dist/<stem>.apk. Under --install,
+# install the staged copy on the connected Android device.
 flutter_build_apk() {
   local mode_flag=""
   [[ "$PROFILE" == "debug" ]] && mode_flag="--debug"
@@ -311,6 +307,12 @@ flutter_build_apk() {
       record "apk: FAILED (copy to dist/)"; return 1
     fi
     record "apk: built ($PROFILE) -> dist/$ASSET_STEM.apk"
+    if $INSTALL; then
+      local status=0
+      install_apk_on_device "$DIST/$ASSET_STEM.apk" || status=1
+      record "apk: $ANDROID_INSTALL_RESULT"
+      return "$status"
+    fi
   else
     echo "!! apk: flutter build apk failed" >&2
     record "apk: FAILED (flutter build apk)"; return 1
@@ -342,27 +344,28 @@ product_build_main() {
       -h|--help) usage 0 ;;
       --debug) PROFILE="debug"; shift ;;
       --install) INSTALL=true; shift ;;
-      all) REQUESTED=("${ALL_TARGETS[@]}"); EXPLICIT=1; shift ;;
+      all) REQUESTED=("${ALL_TARGETS[@]}"); NAMED=("${ALL_TARGETS[@]}"); shift ;;
       *)
         for t in "${ALL_TARGETS[@]}"; do
           [[ "$1" == "$t" ]] || continue
-          REQUESTED+=("$1"); EXPLICIT=1; shift; continue 2
+          REQUESTED+=("$1"); NAMED+=("$1"); shift; continue 2
         done
         echo "unknown argument: $1" >&2; usage 1
         ;;
     esac
   done
 
-  # --install is about the host platform's app: with no explicit targets it
-  # builds just that (not the whole matrix), and with explicit targets it makes
-  # sure `app` is among them.
+  # --install installs the app and the APK the run builds. With no target
+  # named it builds both, not the whole matrix: the host platform's app,
+  # and the APK where this host can build one (it skips like a default
+  # run's target). Named targets with neither get the app.
   if $INSTALL; then
     if [[ ${#REQUESTED[@]} -eq 0 ]]; then
-      REQUESTED=(app); EXPLICIT=1
+      REQUESTED=(app apk); NAMED=(app)
     else
       local found=0
-      for t in "${REQUESTED[@]}"; do [[ "$t" == "app" ]] && found=1; done
-      [[ $found -eq 0 ]] && REQUESTED+=(app)
+      for t in "${REQUESTED[@]}"; do [[ "$t" == app || "$t" == apk ]] && found=1; done
+      [[ $found -eq 0 ]] && { REQUESTED+=(app); NAMED+=(app); }
     fi
   fi
 

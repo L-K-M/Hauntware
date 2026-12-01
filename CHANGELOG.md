@@ -14,6 +14,12 @@
 - The products' Flatpak and macOS fixture scripts, and every build
   script but Planchette's, share one body each under `scripts/`; their
   paths, arguments and outputs are unchanged.
+- `scripts/build.sh --install` also builds each product's APK where an
+  Android SDK is found, and installs it through adb on the connected
+  Android device. With no device connected the APKs stay in `dist/`;
+  with several, `ANDROID_SERIAL` picks one. A product's
+  `scripts/build.sh apk --install` (Planchette's `android --install`)
+  installs only the APK.
 
 ### Changed
 

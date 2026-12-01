@@ -66,7 +66,8 @@ and prints one summary; the individual commands:
 # named targets are mandatory and fail instead)
 scripts/build.sh                # or: scripts/build.sh server docker
 scripts/build.sh --install     # build + install the app for this host
-                               # (macOS: /Applications/Séance.app) and reveal it
+                               # (macOS: /Applications/Séance.app) and reveal it,
+                               # and the APK on a connected Android device
 
 # Pure-Dart packages (crypto, SSH/TOFU, sync, LLM, server)
 dart pub get
@@ -333,7 +334,10 @@ compiles the app for android/linux/macos/ios/windows on their native runners
   `.deb` and an AppImage there, and `flatpak` repacks the `.deb` via
   `scripts/build-flatpak.sh`. `--install` builds the host's app and installs
   it (macOS: `/Applications/Séance.app`; Linux: `~/.local/opt/seance`), then
-  reveals the installed copy. `--help` prints the contract.
+  reveals the installed copy. It also builds the APK where an Android SDK is
+  found and installs it through adb on the connected device (none: skipped;
+  several: set `ANDROID_SERIAL`), using `../scripts/android-common.sh`;
+  `apk --install` does only that. `--help` prints the contract.
 - `scripts/package-linux.sh` — a thin wrapper over the suite's shared
   `scripts/package-linux-common.sh`; it carries Séance's identities, desktop
   entry and package metadata. It turns a built Flutter Linux bundle into

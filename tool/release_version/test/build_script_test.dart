@@ -381,6 +381,354 @@ fi
     });
   });
 
+  // --install also puts each product on the connected Android device:
+  // the shared body builds the APK beside the host's app and installs the
+  // staged copy through adb, and Planchette's own build.sh does the same.
+  group('--install on an Android device', () {
+    for (final (product, appDir, apk) in const [
+      ('seance', 'seance_app', 'seance.apk'),
+      ('poltergeist', 'poltergeist_app', 'poltergeist.apk'),
+      ('klabautermann', 'klabautermann_app', 'klabautermann-preview.apk'),
+    ]) {
+      test('$product: installs the app and the APK', () async {
+        final build = _realProductBuild(sandbox, product, appDir, 'Linux');
+
+        final result = await build.run(['--install']);
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(result.stdout, contains('targets: app apk\n'));
+        expect(build.flutterBuilds(), ['build linux', 'build apk']);
+        expect(
+          Directory(p.join(build.home, '.local', 'opt', product)).existsSync(),
+          isTrue,
+        );
+        expect(_installs(build.adbCalls()), [
+          '-s phone-1 install -r ${p.join(build.root, 'dist', apk)}',
+        ]);
+        expect(result.stdout, contains('apk: installed -> phone-1'));
+      });
+    }
+
+    test('seance: named targets without app or apk get the app', () async {
+      final build = _realProductBuild(sandbox, 'seance', 'seance_app', 'Linux');
+      Directory(
+        p.join(build.root, 'packages', 'seance_sync_server'),
+      ).createSync(recursive: true);
+
+      final result = await build.run(['server', '--install']);
+
+      expect(result.exitCode, 0, reason: _output(result));
+      expect(result.stdout, contains('targets: server app\n'));
+      expect(result.stdout, contains('app: installed'));
+      expect(build.adbCalls(), isEmpty);
+    });
+
+    // The device rules are the shared helper's, so one product covers
+    // them for the suite.
+    group('poltergeist', () {
+      _ProductBuild poltergeist() =>
+          _realProductBuild(sandbox, 'poltergeist', 'poltergeist_app', 'Linux');
+      String apk(_ProductBuild build) =>
+          p.join(build.root, 'dist', 'poltergeist.apk');
+
+      test('apk --install builds and installs only the APK', () async {
+        final build = poltergeist();
+
+        final result = await build.run(['apk', '--install']);
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(result.stdout, contains('targets: apk\n'));
+        expect(build.flutterBuilds(), ['build apk']);
+        expect(Directory(p.join(build.home, '.local')).existsSync(), isFalse);
+        expect(_installs(build.adbCalls()), [
+          '-s phone-1 install -r ${apk(build)}',
+        ]);
+      });
+
+      test('a build without --install never runs adb', () async {
+        final build = poltergeist();
+
+        final result = await build.run(['apk']);
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(build.adbCalls(), isEmpty);
+      });
+
+      test('with no device connected the APK stays in dist/', () async {
+        final build = poltergeist();
+
+        final result = await build.run(['--install'], {'FAKE_ADB_DEVICES': ''});
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(
+          result.stdout,
+          contains('apk: install skipped (no connected device)'),
+        );
+        expect(result.stdout, contains('app: installed'));
+        expect(File(apk(build)).existsSync(), isTrue);
+        expect(_installs(build.adbCalls()), isEmpty);
+      });
+
+      test("adb's daemon notices and CRLF lines are not devices", () async {
+        final build = poltergeist();
+
+        final result = await build.run(
+          ['apk', '--install'],
+          {
+            'FAKE_ADB_DEVICES':
+                '* daemon not running; starting now at tcp:5037\n'
+                '* daemon started successfully\n'
+                'phone-1\tdevice\r',
+          },
+        );
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(_installs(build.adbCalls()), [
+          '-s phone-1 install -r ${apk(build)}',
+        ]);
+      });
+
+      for (final state in ['unauthorized', 'offline']) {
+        test('an $state device fails the install', () async {
+          final build = poltergeist();
+
+          final result = await build.run(
+            ['apk', '--install'],
+            {'FAKE_ADB_DEVICES': 'phone-1\t$state'},
+          );
+
+          expect(result.exitCode, isNot(0), reason: _output(result));
+          expect(
+            result.stdout,
+            contains('apk: install FAILED (device not ready)'),
+          );
+          expect(result.stderr, contains('authorize USB debugging'));
+          expect(_installs(build.adbCalls()), isEmpty);
+        });
+      }
+
+      test('several ready devices need ANDROID_SERIAL', () async {
+        final build = poltergeist();
+        const devices = 'phone-1\tdevice\nphone-2\tdevice';
+
+        final ambiguous = await build.run(
+          ['apk', '--install'],
+          {'FAKE_ADB_DEVICES': devices},
+        );
+
+        expect(ambiguous.exitCode, isNot(0), reason: _output(ambiguous));
+        expect(
+          ambiguous.stdout,
+          contains('apk: install FAILED (several devices)'),
+        );
+        expect(ambiguous.stderr, contains('ANDROID_SERIAL'));
+        expect(_installs(build.adbCalls()), isEmpty);
+
+        final chosen = await build.run(
+          ['apk', '--install'],
+          {'FAKE_ADB_DEVICES': devices, 'ANDROID_SERIAL': 'phone-2'},
+        );
+
+        expect(chosen.exitCode, 0, reason: _output(chosen));
+        expect(_installs(build.adbCalls()), [
+          '-s phone-2 install -r ${apk(build)}',
+        ]);
+      });
+
+      for (final (name, devices) in const [
+        ('a missing', 'phone-1\tdevice'),
+        ('an offline', 'phone-1\tdevice\nphone-2\toffline'),
+      ]) {
+        test('$name ANDROID_SERIAL device fails the install', () async {
+          final build = poltergeist();
+
+          final result = await build.run(
+            ['apk', '--install'],
+            {'FAKE_ADB_DEVICES': devices, 'ANDROID_SERIAL': 'phone-2'},
+          );
+
+          expect(result.exitCode, isNot(0), reason: _output(result));
+          expect(result.stderr, contains('ANDROID_SERIAL=phone-2'));
+          expect(_installs(build.adbCalls()), isEmpty);
+        });
+      }
+
+      test('a failing adb devices fails the install', () async {
+        final build = poltergeist();
+
+        final result = await build.run(
+          ['apk', '--install'],
+          {'FAKE_ADB_DEVICES_FAIL': '1'},
+        );
+
+        expect(result.exitCode, isNot(0), reason: _output(result));
+        expect(result.stdout, contains('apk: install FAILED (adb devices)'));
+        expect(_installs(build.adbCalls()), isEmpty);
+      });
+
+      test('a failed adb install fails the run', () async {
+        final build = poltergeist();
+
+        final result = await build.run(
+          ['apk', '--install'],
+          {'FAKE_ADB_INSTALL_FAIL': '1'},
+        );
+
+        expect(result.exitCode, isNot(0), reason: _output(result));
+        expect(result.stdout, contains('apk: install FAILED (adb install)'));
+        expect(result.stdout, isNot(contains('apk: installed')));
+      });
+
+      test("uses the SDK's adb, else the one on PATH", () async {
+        final build = poltergeist();
+        final sdkAdb = p.join(build.sdk, 'platform-tools', 'adb');
+        final pathAdb = p.join(build.bin, 'adb');
+        _writeFakeAdb(pathAdb);
+
+        final fromSdk = await build.run(['apk', '--install']);
+
+        expect(fromSdk.exitCode, 0, reason: _output(fromSdk));
+        expect({for (final call in build.adbCalls()) call.adb}, {sdkAdb});
+
+        File(sdkAdb).deleteSync();
+        final fromPath = await build.run(['apk', '--install']);
+
+        expect(fromPath.exitCode, 0, reason: _output(fromPath));
+        expect(build.adbCalls().last.adb, pathAdb);
+        expect(build.adbCalls().last.args, contains(' install '));
+      });
+
+      test('without adb the install fails', () async {
+        final build = poltergeist();
+        File(p.join(build.sdk, 'platform-tools', 'adb')).deleteSync();
+
+        final result = await build.run(
+          ['apk', '--install'],
+          // The fakes and the system directories: no adb anywhere.
+          {'PATH': '${build.bin}:/usr/bin:/bin'},
+        );
+
+        expect(result.exitCode, isNot(0), reason: _output(result));
+        expect(result.stdout, contains('apk: install FAILED (adb not found)'));
+      }, skip: _systemAdb ? 'this host has adb in /usr/bin or /bin' : false);
+
+      test('without an Android SDK --install still installs the app', () async {
+        final build = poltergeist();
+
+        final result = await build.run(['--install'], {'ANDROID_SDK_ROOT': ''});
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(result.stdout, contains('apk: skipped'));
+        expect(result.stdout, contains('app: installed'));
+        expect(build.flutterBuilds(), ['build linux']);
+        expect(build.adbCalls(), isEmpty);
+      });
+
+      test('a failed APK build or copy installs nothing', () async {
+        final build = poltergeist();
+        // An earlier run's APK must not stand in for this run's.
+        File(apk(build))
+          ..parent.createSync(recursive: true)
+          ..writeAsStringSync('stale');
+
+        final failedBuild = await build.run(
+          ['apk', '--install'],
+          {'FAKE_APK_BUILD_FAIL': '1'},
+        );
+
+        expect(failedBuild.exitCode, isNot(0), reason: _output(failedBuild));
+
+        Directory(p.join(build.root, 'dist')).deleteSync(recursive: true);
+        File(p.join(build.root, 'dist')).writeAsStringSync('');
+        final failedCopy = await build.run(['apk', '--install']);
+
+        expect(failedCopy.exitCode, isNot(0), reason: _output(failedCopy));
+        expect(build.adbCalls(), isEmpty);
+      });
+    });
+
+    // Planchette's own build.sh, on a fake Windows host: its desktop
+    // "install" there only names the portable build, so nothing outside
+    // the scratch tree changes.
+    group('planchette', () {
+      _ProductBuild planchette() => _realProductBuild(
+        sandbox,
+        'planchette',
+        'planchette_app',
+        'MINGW64_NT-10.0',
+      );
+      String apk(_ProductBuild build) =>
+          p.join(build.root, 'dist', 'planchette-android.apk');
+
+      test('--install builds and installs the app and the APK', () async {
+        final build = planchette();
+
+        final result = await build.run(['--install']);
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(build.flutterBuilds(), [
+          'build windows --release',
+          'build apk --release',
+        ]);
+        expect(result.stdout, contains('The Windows build is portable'));
+        expect(_installs(build.adbCalls()), [
+          '-s phone-1 install -r ${apk(build)}',
+        ]);
+      });
+
+      test('--install without an Android SDK skips the APK', () async {
+        final build = planchette();
+
+        final result = await build.run(['--install'], {'ANDROID_SDK_ROOT': ''});
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(build.flutterBuilds(), ['build windows --release']);
+        expect(result.stdout, contains('Skipped the APK'));
+        expect(build.adbCalls(), isEmpty);
+      });
+
+      test('app --install builds no APK', () async {
+        final build = planchette();
+
+        final result = await build.run(['app', '--install']);
+
+        expect(result.exitCode, 0, reason: _output(result));
+        expect(build.flutterBuilds(), ['build windows --release']);
+        expect(build.adbCalls(), isEmpty);
+      });
+
+      test(
+        'android --install with no device connected keeps the APK',
+        () async {
+          final build = planchette();
+
+          final result = await build.run(
+            ['android', '--install'],
+            {'FAKE_ADB_DEVICES': ''},
+          );
+
+          expect(result.exitCode, 0, reason: _output(result));
+          expect(build.flutterBuilds(), ['build apk --release']);
+          expect(result.stdout, contains('no Android device connected'));
+          expect(File(apk(build)).existsSync(), isTrue);
+          expect(_installs(build.adbCalls()), isEmpty);
+        },
+      );
+
+      test('android --install fails when adb cannot install', () async {
+        final build = planchette();
+
+        final result = await build.run(
+          ['android', '--install'],
+          {'FAKE_ADB_INSTALL_FAIL': '1'},
+        );
+
+        expect(result.exitCode, isNot(0), reason: _output(result));
+        expect(_installs(build.adbCalls()), hasLength(1));
+      });
+    });
+  });
+
   test('runs from an arbitrary working directory', () async {
     final elsewhere = Directory(p.join(sandbox.path, 'elsewhere'))
       ..createSync();
@@ -416,12 +764,32 @@ Future<ProcessResult> _runBuild(
   );
 }
 
+/// A product build in a scratch tree; see [_realProductBuild].
+typedef _ProductBuild = ({
+  String root,
+  String home,
+  String sdk,
+  String bin,
+  Future<ProcessResult> Function(List<String>, [Map<String, String>]) run,
+  List<String> Function() flutterBuilds,
+  List<({String adb, String args})> Function() adbCalls,
+});
+
 /// A copy of [product]'s real build script in a scratch tree on a fake
 /// [system] host whose tools succeed: `dart` and `flutter` write the
-/// artifact each build step stages, and an Android SDK is present. Tests
-/// break one later step and run the script with [run].
-({String root, Future<ProcessResult> Function(List<String>) run})
-_realProductBuild(
+/// artifact each build step stages, and an Android SDK is present whose
+/// `adb` lists one ready device, phone-1, and installs on it. HOME is a
+/// scratch directory. Tests break one step and run the script with [run],
+/// whose environment argument overrides these settings and the fakes':
+///
+///   FAKE_APK_BUILD_FAIL    `flutter build apk` fails
+///   FAKE_ADB_DEVICES       the device lines `adb devices` prints
+///   FAKE_ADB_DEVICES_FAIL  `adb devices` fails
+///   FAKE_ADB_INSTALL_FAIL  `adb install` fails
+///
+/// [_ProductBuild.flutterBuilds] lists the `flutter build` calls and
+/// [_ProductBuild.adbCalls] each adb call's binary and arguments.
+_ProductBuild _realProductBuild(
   Directory sandbox,
   String product,
   String appDir,
@@ -429,7 +797,7 @@ _realProductBuild(
 ) {
   final root = p.join(sandbox.path, '$product-real');
   final app = p.join(root, 'app', appDir);
-  for (final platform in ['linux', 'android']) {
+  for (final platform in ['linux', 'windows', 'android']) {
     Directory(p.join(app, platform)).createSync(recursive: true);
   }
   final script = _copyProductBuild(product, root);
@@ -437,14 +805,21 @@ _realProductBuild(
     ..writeAsStringSync('#!/usr/bin/env bash\n');
   final sdk = p.join(sandbox.path, 'android-sdk');
   Directory(p.join(sdk, 'platforms')).createSync(recursive: true);
+  _writeFakeAdb(p.join(sdk, 'platform-tools', 'adb'));
+  final home = Directory(p.join(sandbox.path, 'home'))..createSync();
+  final flutterLog = File(p.join(sandbox.path, 'flutter-builds.log'));
+  final adbLog = File(p.join(sandbox.path, 'adb.log'));
 
   final host = _fakeHost(sandbox, system);
   final bin = p.join(sandbox.path, 'fake-bin');
   File(p.join(bin, 'flutter')).writeAsStringSync(r'''#!/usr/bin/env bash
 [[ "$1" == build ]] || exit 0
+printf '%s\n' "$*" >> "$FAKE_FLUTTER_LOG"
 case "$2" in
   linux) mkdir -p build/linux/x64/release/bundle ;;
-  apk) mkdir -p build/app/outputs/flutter-apk
+  windows) mkdir -p build/windows/x64/runner/Release ;;
+  apk) [[ -z "${FAKE_APK_BUILD_FAIL:-}" ]] || exit 1
+       mkdir -p build/app/outputs/flutter-apk
        touch build/app/outputs/flutter-apk/app-release.apk ;;
 esac
 ''');
@@ -462,23 +837,76 @@ touch "$2/bundle/bin/seance_sync_server"
     p.join(bin, 'dart'),
   ]);
 
+  List<String> lines(File log) =>
+      log.existsSync() ? log.readAsLinesSync() : <String>[];
+
   return (
     root: root,
-    run: (arguments) => Process.run(
+    home: home.path,
+    sdk: sdk,
+    bin: bin,
+    run: (arguments, [environment = const {}]) => Process.run(
       'bash',
       [script.path, ...arguments],
       environment: {
         ...Platform.environment,
         ...host.environment,
         'ANDROID_SDK_ROOT': sdk,
+        'ANDROID_HOME': '',
+        'ANDROID_SERIAL': '',
+        'HOME': home.path,
+        'FAKE_FLUTTER_LOG': flutterLog.path,
+        'FAKE_ADB_LOG': adbLog.path,
+        ...environment,
       },
     ),
+    flutterBuilds: () => lines(flutterLog),
+    adbCalls: () => [
+      for (final line in lines(adbLog))
+        (adb: line.split('\t').first, args: line.split('\t').last),
+    ],
   );
 }
 
+/// An `adb` at [path] that appends `<its path><TAB><arguments>` to
+/// FAKE_ADB_LOG and answers as [_realProductBuild] describes.
+void _writeFakeAdb(String path) {
+  File(path)
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync(r'''#!/usr/bin/env bash
+printf '%s\t%s\n' "$0" "$*" >> "$FAKE_ADB_LOG"
+case "$1" in
+  devices)
+    [[ -z "${FAKE_ADB_DEVICES_FAIL:-}" ]] || exit 1
+    printf 'List of devices attached\n%s\n\n' \
+      "${FAKE_ADB_DEVICES-$(printf 'phone-1\tdevice')}" ;;
+  -s)
+    [[ "$3 $4" == "install -r" && -f "$5" ]] ||
+      { echo "unexpected adb call: $*" >&2; exit 2; }
+    [[ -z "${FAKE_ADB_INSTALL_FAIL:-}" ]] ||
+      { echo 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]'; exit 1; }
+    echo Success ;;
+  *) echo "unexpected adb call: $*" >&2; exit 2 ;;
+esac
+''');
+  Process.runSync('chmod', ['+x', path]);
+}
+
+/// The `adb install` calls among [calls], as their arguments.
+List<String> _installs(List<({String adb, String args})> calls) => [
+  for (final call in calls)
+    if (call.args.contains(' install ')) call.args,
+];
+
+/// Whether this host has an adb that a restricted PATH still reaches.
+bool get _systemAdb =>
+    ['/usr/bin/adb', '/bin/adb'].any((path) => File(path).existsSync());
+
+String _output(ProcessResult result) => '${result.stdout}${result.stderr}';
+
 /// Copies [product]'s real build script to [root]/scripts/build.sh and
-/// the suite's shared body it sources to the sibling ../scripts, the
-/// layout of the checkout.
+/// the suite's shared body and Android helpers it sources to the sibling
+/// ../scripts, the layout of the checkout.
 File _copyProductBuild(String product, String root) {
   final repository = _repositoryRoot().path;
   final script = File(p.join(root, 'scripts', 'build.sh'))
@@ -486,17 +914,16 @@ File _copyProductBuild(String product, String root) {
   File(
     p.join(repository, product, 'scripts', 'build.sh'),
   ).copySync(script.path);
-  final common = File(
-    p.join(p.dirname(root), 'scripts', 'product-build-common.sh'),
-  )..parent.createSync(recursive: true);
-  File(
-    p.join(repository, 'scripts', 'product-build-common.sh'),
-  ).copySync(common.path);
+  for (final shared in ['product-build-common.sh', 'android-common.sh']) {
+    final copy = File(p.join(p.dirname(root), 'scripts', shared))
+      ..parent.createSync(recursive: true);
+    File(p.join(repository, 'scripts', shared)).copySync(copy.path);
+  }
   return script;
 }
 
-/// A fake host on PATH: `uname -s` reports [system], and `open` records
-/// its arguments instead of opening Finder.
+/// A fake host on PATH: `uname -s` reports [system], and `open` and
+/// `xdg-open` record their arguments instead of opening a file manager.
 ({Map<String, String> environment, List<String> Function() opened}) _fakeHost(
   Directory root,
   String system,
@@ -511,9 +938,11 @@ File _copyProductBuild(String product, String root) {
   writeTool('uname', '''#!/usr/bin/env bash
 if [[ "\${1:-}" == -s ]]; then echo $system; else echo fake; fi
 ''');
-  writeTool('open', '''#!/usr/bin/env bash
+  for (final opener in ['open', 'xdg-open']) {
+    writeTool(opener, '''#!/usr/bin/env bash
 printf '%s\\n' "\$*" >> "${log.path}"
 ''');
+  }
 
   return (
     environment: {'PATH': '${bin.path}:${Platform.environment['PATH']}'},

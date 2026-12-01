@@ -122,7 +122,8 @@ dart test    packages/planchette_core
 
 # Desktop app for this host, staged into dist/
 scripts/build.sh
-scripts/build.sh --install  # build + install the app for this host
+scripts/build.sh --install  # build + install the app for this host, and
+                            # the APK on a connected Android device
 scripts/build.sh android    # stage dist/planchette-android.apk; --install uses adb
 ```
 

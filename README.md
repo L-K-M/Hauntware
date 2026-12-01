@@ -44,6 +44,11 @@ scripts/build.sh --install # Build all four apps and install them (macOS: /Appli
 python3 scripts/check-history.py
 ```
 
+`--install` also builds each product's APK where an Android SDK is found
+and installs it through adb on the connected Android device. With no
+device connected, the APKs stay in `dist/`; with several, set
+`ANDROID_SERIAL` to the serial `adb devices` lists for one of them.
+
 Each project retains its pure-Dart workspace. Flutter packages resolve
 separately; internal dependencies use local paths. Run commands in their
 actual working directories and resolve dependencies sequentially.
