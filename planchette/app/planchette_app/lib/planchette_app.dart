@@ -1911,6 +1911,15 @@ class _DocumentShellState extends State<_DocumentShell>
                   ? AppBar(
                       title: const Text(_productName),
                       actions: [
+                        // The gear the sibling apps' phone bars carry, so
+                        // Settings is one tap away, not only in Commands.
+                        IconButton(
+                          tooltip: AppLocalizations.of(context).settingsTitle,
+                          onPressed: workspace.interactionLocked
+                              ? null
+                              : _showSettings,
+                          icon: const Icon(Icons.settings_outlined),
+                        ),
                         IconButton(
                           tooltip: AppLocalizations.of(context).commandsTooltip,
                           onPressed: workspace.interactionLocked
