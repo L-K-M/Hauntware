@@ -8,11 +8,12 @@ import 'package:poltergeist_app/services/double_click_action.dart';
 import 'package:poltergeist_app/services/double_click_action_controller.dart';
 import 'package:poltergeist_app/services/editor_registry_controller.dart';
 import 'package:poltergeist_app/services/settings_store.dart';
+import 'package:poltergeist_app/services/settings_window/settings_window_link.dart';
 import 'package:poltergeist_app/ui/settings/double_click_action_settings.dart';
-import 'package:poltergeist_app/ui/settings/editor_settings.dart';
+import 'package:poltergeist_app/ui/settings/settings_screen.dart';
 
-/// Settings → Editing's Opening files row (06 §8), in the Configure
-/// Editors… dialog a runner without a Settings window shows.
+/// Settings → Editing's Opening files row (06 §8), first on the Editing
+/// tab that Configure Editors… opens.
 void main() {
   Finder dropdown() => find.byKey(const ValueKey('editing.doubleClickAction'));
 
@@ -27,7 +28,7 @@ void main() {
     ),
   );
 
-  testWidgets('the Editing dialog opens with the double-click action', (
+  testWidgets('Settings opens Editing with the double-click action', (
     tester,
   ) async {
     final action = DoubleClickActionController();
@@ -42,10 +43,11 @@ void main() {
       tester,
       Builder(
         builder: (context) => TextButton(
-          onPressed: () => showEditorsSettingsDialog(
+          onPressed: () => openSettings(
             context,
-            controller: registry,
-            doubleClickAction: action,
+            tab: SettingsWindowTab.editing,
+            sections: () =>
+                SettingsSections(doubleClickAction: action, editors: registry),
           ),
           child: const Text('open'),
         ),

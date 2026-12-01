@@ -5,19 +5,12 @@ import 'package:flutter/foundation.dart'
     show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:planchette_editor/planchette_editor.dart' show EditorLigatures;
 import 'package:poltergeist_app/l10n/app_localizations.dart';
-import 'package:poltergeist_app/services/appearance_controller.dart';
 import 'package:poltergeist_app/services/directory_grouping_controller.dart';
-import 'package:poltergeist_app/services/editor_font_controller.dart';
-import 'package:poltergeist_app/services/editor_text_size_controller.dart';
 import 'package:poltergeist_app/services/registered_command.dart';
 import 'package:poltergeist_app/services/settings_window/settings_window_link.dart';
 import 'package:poltergeist_app/ui/settings/app_settings_command.dart';
-import 'package:poltergeist_app/ui/settings/appearance_settings.dart';
 import 'package:poltergeist_app/ui/settings/directory_grouping_settings.dart';
-import 'package:poltergeist_app/ui/settings/editor_font_settings.dart';
-import 'package:poltergeist_app/ui/settings/editor_text_size_settings.dart';
 import 'package:poltergeist_app/ui/settings/general_settings.dart';
 import 'package:poltergeist_core/poltergeist_core.dart' show DirectoryGrouping;
 
@@ -166,7 +159,7 @@ void main() {
 
   group('app.settings command', () {
     final command = buildAppSettingsCommand(
-      settings: () => settings(),
+      open: (_, _) async {},
       enabled: () => true,
     );
 
@@ -181,14 +174,18 @@ void main() {
       expect(linux, hasLength(1));
     });
 
-    Future<void> run(WidgetTester tester, RegisteredCommand command) async {
+    testWidgets('opens Settings on General', (tester) async {
+      final opened = <SettingsWindowTab>[];
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => command.run(context),
+              onPressed: () => buildAppSettingsCommand(
+                open: (_, tab) async => opened.add(tab),
+                enabled: () => true,
+              ).run(context),
               child: const Text('run'),
             ),
           ),
@@ -196,176 +193,8 @@ void main() {
       );
       await tester.tap(find.text('run'));
       await tester.pumpAndSettle();
-    }
-
-    testWidgets('opens the Settings window on General when there is one', (
-      tester,
-    ) async {
-      final opened = <SettingsWindowTab>[];
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          settings: () => settings(),
-          enabled: () => true,
-          openWindow: (tab) async {
-            opened.add(tab);
-            return true;
-          },
-        ),
-      );
 
       expect(opened, [SettingsWindowTab.general]);
-      expect(
-        find.byKey(const ValueKey('general.settings.dialog')),
-        findsNothing,
-      );
-    });
-
-    testWidgets('the dialog carries the folders switch under General', (
-      tester,
-    ) async {
-      final grouping = DirectoryGroupingController();
-      addTearDown(grouping.dispose);
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          settings: () => settings(),
-          directoryGrouping: grouping,
-          enabled: () => true,
-        ),
-      );
-
-      expect(
-        tester.getRect(find.byKey(const ValueKey('view.foldersOnTop'))).top,
-        greaterThan(
-          tester
-              .getRect(find.byKey(const ValueKey('updates.checkEnabled')))
-              .top,
-        ),
-      );
-    });
-
-    testWidgets('the dialog carries Appearance after General', (tester) async {
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          settings: () => settings(),
-          appearance: AppearanceController(),
-          enabled: () => true,
-        ),
-      );
-
-      expect(
-        find.byKey(const ValueKey('updates.checkEnabled')),
-        findsOneWidget,
-      );
-      expect(find.byType(AppearanceSection), findsOneWidget);
-      expect(
-        tester.getRect(find.byType(AppearanceSection)).top,
-        greaterThan(
-          tester
-              .getRect(find.byKey(const ValueKey('updates.checkEnabled')))
-              .top,
-        ),
-      );
-    });
-
-    testWidgets('the dialog ends with the editor text size, which writes '
-        'through as the slider moves', (tester) async {
-      final textSize = EditorTextSizeController();
-      addTearDown(textSize.dispose);
-      final appearance = AppearanceController();
-      addTearDown(appearance.dispose);
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          appearance: appearance,
-          editorTextSize: textSize,
-          enabled: () => true,
-        ),
-      );
-
-      final section = find.byType(EditorTextSizeSection);
-      await tester.ensureVisible(section);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getRect(section).top,
-        greaterThan(tester.getRect(find.byType(AppearanceSection)).top),
-      );
-      expect(find.text('14 pt'), findsOneWidget);
-
-      tester
-          .widget<Slider>(find.byKey(const ValueKey('editor.textSize')))
-          .onChanged!(20);
-      await tester.pump();
-      expect(textSize.value, 20);
-      expect(find.text('20 pt'), findsOneWidget);
-    });
-
-    testWidgets('the editor font follows the text size in the dialog', (
-      tester,
-    ) async {
-      final textSize = EditorTextSizeController();
-      addTearDown(textSize.dispose);
-      final font = EditorFontController();
-      addTearDown(font.dispose);
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          editorTextSize: textSize,
-          editorFont: font,
-          enabled: () => true,
-        ),
-      );
-
-      final section = find.byType(EditorFontSection);
-      await tester.ensureVisible(section);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getRect(section).top,
-        greaterThan(tester.getRect(find.byType(EditorTextSizeSection)).top),
-      );
-
-      await tester.tap(find.byKey(const ValueKey('editor.ligatures')));
-      await tester.pump();
-      expect(font.value.ligatures, EditorLigatures.off);
-    });
-
-    testWidgets('with only a theme to set, it is Appearance alone', (
-      tester,
-    ) async {
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          appearance: AppearanceController(),
-          enabled: () => true,
-        ),
-      );
-
-      expect(
-        find.byKey(const ValueKey('general.settings.dialog')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('updates.checkEnabled')), findsNothing);
-      expect(find.byType(AppearanceSection), findsOneWidget);
-    });
-
-    testWidgets('falls back to the dialog when the window cannot open', (
-      tester,
-    ) async {
-      await run(
-        tester,
-        buildAppSettingsCommand(
-          settings: () => settings(),
-          enabled: () => true,
-          openWindow: (_) async => false,
-        ),
-      );
-
-      expect(
-        find.byKey(const ValueKey('general.settings.dialog')),
-        findsOneWidget,
-      );
     });
   });
 }

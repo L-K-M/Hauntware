@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Settings has tabs on phones and tablets.** The gear opens Settings
+  as a full screen with the desktop Settings window's tabs: General,
+  Appearance, Editing and Sync. Sync holds the bookmark backup account,
+  where you register or log in with the server URL, username, password
+  and encryption passphrase, followed by Recovery. Back up and sync…
+  opens Settings on Sync, and Configure Editors… on Editing.
 - **Links share Séance's queue.** The queue behind `poltergeist://`
   links now lives in the suite's shared core, which Séance's link
   review also uses. Reviewing, discarding and cancelling links work as

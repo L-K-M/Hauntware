@@ -1,28 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../services/bookmark_backup_service.dart';
 import '../../services/registered_command.dart';
-import '../../services/settings_models.dart';
 import '../../services/settings_window/settings_window_link.dart';
-import '../../services/sync_account_gate.dart';
-import 'backup_settings.dart';
+import 'settings_screen.dart';
 
 /// The registered id of the Settings → Backup entry command (D21).
 const kOpenSettingsBackupCommandId = 'open-settings-backup';
 
-/// Opens the Settings → Backup surface. No chord is bound (02 §8.3 binds
-/// ⌘,/Ctrl+, to the general `app.settings` command, a later slice), so
-/// §8.1's menu-or-shortcut invariant needs a menu path: the File menu's
-/// trailing group, where Windows/Linux carry Settings… per 02 §9.
-///
-/// On desktop it opens the Settings window on Sync ([openWindow]); the
-/// Backup dialog remains for a runner without one.
+/// Opens Settings on Sync, the Backup section's tab, through [open]: the
+/// Settings window on desktop, the Settings route on phones and tablets.
+/// No chord is bound (02 §8.3 binds ⌘,/Ctrl+, to the general
+/// `app.settings` command), so §8.1's menu-or-shortcut invariant needs a
+/// menu path: the Server menu, after the bookmark imports.
 RegisteredCommand buildOpenSettingsBackupCommand({
-  required BookmarkBackupService service,
-  RecoverySettingsModel? recovery,
-  SyncAccountGate gate = const SyncAccountGate.production(),
+  required OpenSettings open,
   required bool Function() enabled,
-  OpenSettingsWindow? openWindow,
 }) {
   return RegisteredCommand(
     id: kOpenSettingsBackupCommandId,
@@ -31,16 +23,7 @@ RegisteredCommand buildOpenSettingsBackupCommand({
     icon: Icons.backup_outlined,
     enabled: enabled,
     disabledReason: (l10n) => l10n.commandDisabledBusy,
-    run: (context) async {
-      if (await openWindow?.call(SettingsWindowTab.sync) ?? false) return;
-      if (!context.mounted) return;
-      await showBackupSettingsDialog(
-        context,
-        service: service,
-        recovery: recovery,
-        gate: gate,
-      );
-    },
+    run: (context) => open(context, SettingsWindowTab.sync),
     menuPlacement: const CommandMenuPlacement(
       menu: AppMenuId.server,
       order: 45,

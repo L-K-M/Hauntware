@@ -4,6 +4,18 @@ Living snapshot of where Poltergeist is, what's proven, and what to pick up
 next. Read [AGENTS.md](../AGENTS.md) for build/test commands and
 [09-PLAYBOOK.md](plan/09-PLAYBOOK.md) for the PR process.
 
+## Settings route on phones and tablets (2026-12-01)
+
+Where there is no Settings window (Android, iOS, and a desktop whose
+runner has no window host), Settings is a route with the window's tabs
+instead of three dialogs: the gear and `app.settings` open General,
+Back up and sync… opens Sync, and Configure Editors… opens Editing. One
+`SettingsScreen` (`lib/ui/settings/settings_screen.dart`) draws both,
+over the app's models on the route and the link's copies in the window,
+so the bookmark backup enrollment is now in Settings on phones. Covered
+by `settings_screen_test.dart`; still manual: the route on an Android
+phone and tablet.
+
 ## Shared device authentication (2026-11-17)
 
 `LocalDeviceAuthenticator` and `appLockSupportedOn` now come from

@@ -11,12 +11,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poltergeist_app/l10n/app_localizations.dart';
 import 'package:poltergeist_app/services/settings_models.dart';
+import 'package:poltergeist_app/services/settings_window/settings_window_link.dart';
 import 'package:poltergeist_app/theme/app_appearance.dart';
 import 'package:poltergeist_app/theme/app_theme.dart';
 import 'package:poltergeist_app/theme/theme_palette.dart';
 import 'package:poltergeist_app/theme/theme_presets.dart';
 import 'package:poltergeist_app/ui/settings/appearance_settings.dart';
 import 'package:poltergeist_app/ui/settings/general_settings.dart';
+import 'package:poltergeist_app/ui/settings/settings_screen.dart';
 
 /// The Appearance section's model, recording every write. It starts from
 /// Poltergeist, the all-Automatic preset, rather than the Vapor a new
@@ -236,7 +238,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('fits a phone\'s Settings dialog, after General', (tester) async {
+  testWidgets('fits a phone\'s Settings route, on its own tab', (tester) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -250,13 +252,16 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showGeneralSettingsDialog(
+            onPressed: () => openSettings(
               context,
-              settings: GeneralSettings(
-                checkForUpdates: true,
-                onCheckForUpdatesChanged: (_) async {},
+              tab: SettingsWindowTab.appearance,
+              sections: () => SettingsSections(
+                general: GeneralSettings(
+                  checkForUpdates: true,
+                  onCheckForUpdatesChanged: (_) async {},
+                ),
+                appearance: model,
               ),
-              appearance: model,
             ),
             child: const Text('open'),
           ),
@@ -266,20 +271,17 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    // General first, then the theme.
-    final general = tester.getRect(
-      find.byKey(const ValueKey('updates.checkEnabled')),
-    );
-    final first = find.byTooltip('Use the Poltergeist theme');
-    expect(tester.getRect(first).top, greaterThan(general.bottom));
+    // The theme has the tab to itself; General is a tab away.
+    expect(find.byTooltip('Use the Poltergeist theme'), findsOneWidget);
+    expect(find.byKey(const ValueKey('updates.checkEnabled')), findsNothing);
     // Scroll to the end: every part laid out without overflowing.
     await tester.scrollUntilVisible(
       find.text('Reset to Vapor'),
       200,
-      // The dialog's own scroll view: its fields hold scrollables too.
+      // The tab's own list: its fields hold scrollables too.
       scrollable: find
           .descendant(
-            of: find.byType(AlertDialog),
+            of: find.byKey(const PageStorageKey(SettingsWindowTab.appearance)),
             matching: find.byType(Scrollable),
           )
           .first,

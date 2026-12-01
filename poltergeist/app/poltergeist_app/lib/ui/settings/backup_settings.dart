@@ -1,12 +1,8 @@
-// The Settings → Backup surface (04 §4.3): one section widget that swaps
-// between the enrollment form and the enrolled view on the service's
-// account state, plus the dialog the `open-settings-backup` command
-// raises. 02 §10's full five-tab Settings screen is a later slice — this
-// dialog is the Backup section's bounded mount, titled "Settings" so the
-// surface reads as the spec's "Settings → Backup".
+// The Settings → Backup surface (04 §4.3): one section widget, Settings'
+// Sync tab, that swaps between the enrollment form and the enrolled view
+// on the service's account state.
 import 'package:flutter/material.dart';
 
-import '../../l10n/app_localizations.dart';
 import '../../services/settings_models.dart';
 import '../../services/sync_account_gate.dart';
 import 'backup_enrolled_view.dart';
@@ -48,38 +44,3 @@ final class BackupSettingsSection extends StatelessWidget {
     );
   }
 }
-
-/// The `open-settings-backup` command's surface: a dialog carrying just
-/// the Backup section until the full Settings screen lands.
-Future<void> showBackupSettingsDialog(
-  BuildContext context, {
-  required BackupSettingsModel service,
-  RecoverySettingsModel? recovery,
-  SyncAccountGate gate = const SyncAccountGate.production(),
-}) => showDialog<void>(
-  context: context,
-  builder: (dialogContext) {
-    final l10n = AppLocalizations.of(dialogContext);
-    return AlertDialog(
-      key: const ValueKey('backup.settings.dialog'),
-      title: Text(l10n.settingsTitle),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: BackupSettingsSection(
-            service: service,
-            recovery: recovery,
-            gate: gate,
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          key: const ValueKey('backup.settings.close'),
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(l10n.backupClose),
-        ),
-      ],
-    );
-  },
-);
