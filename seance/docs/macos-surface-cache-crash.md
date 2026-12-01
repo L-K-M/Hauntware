@@ -50,10 +50,18 @@ The controller's `+initialize` wraps the engine's
 `removeSurfaceForSize:` once per process. A surface whose size differs
 from the request is dropped and `nil` returned, so
 `-[FlutterSurfaceManager surfaceForSize:]` allocates a surface of the
-requested size. Same-size reuse is unchanged. The upstream fix filters
-when surfaces are returned to the cache instead; checking the result
-needs no access to the cache's private storage, and the upstream change
-reports the same result for its earlier version that checked the result.
+requested size. The cache hands out only idle surfaces, so the dropped
+one is released right away. A surface of the requested size passes
+through unchanged.
+
+The upstream fix filters when surfaces are returned to the cache
+instead, so its cache never holds two sizes. Checking the result needs
+no access to the cache's private storage, and the upstream change
+reports the same result for its earlier version that checked the
+result. The two differ by one allocation: when the stale surface is the
+cache's youngest idle surface and an older idle surface of the requested
+size is cached too, the guard allocates where the upstream cache would
+reuse the older one, which stays cached for later frames or ages out.
 
 The app creates the controller before its first Flutter view, so the
 guard is in place before any surface manager exists. Both classes are
