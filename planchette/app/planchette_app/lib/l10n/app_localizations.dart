@@ -1168,6 +1168,108 @@ abstract class AppLocalizations {
   /// **'Version {version}'**
   String settingsVersion(String version);
 
+  /// Settings > About: the switch for the launch update check, worded as in the sibling apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get settingsCheckForUpdates;
+
+  /// Under the update check's switch: what it does and what it never does on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks GitHub on launch. Nothing is downloaded until you choose to update.'**
+  String get settingsCheckForUpdatesDetail;
+
+  /// The update banner's title when a newer suite release exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Planchette {version} is available'**
+  String updateAvailable(String version);
+
+  /// Under the update banner's title on Android: the size of the release APK.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} download'**
+  String updateDownloadSize(String size);
+
+  /// The update banner's title while the release APK downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Planchette {version}…'**
+  String updateDownloading(String version);
+
+  /// Under the update banner's title while the release APK downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'{received} of {total}'**
+  String updateProgress(String received, String total);
+
+  /// The update banner's title once the release APK is downloaded and verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Planchette {version} is ready to install'**
+  String updateReady(String version);
+
+  /// The update banner's title when the in-place update failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Planchette {version} could not be installed'**
+  String updateFailed(String version);
+
+  /// Why the in-place update failed: the download.
+  ///
+  /// In en, this message translates to:
+  /// **'The download did not finish. Check your connection and try again.'**
+  String get updateFailedDownload;
+
+  /// Why the in-place update failed: the APK's digest did not match.
+  ///
+  /// In en, this message translates to:
+  /// **'The download did not match the release and was discarded.'**
+  String get updateFailedVerification;
+
+  /// Why the in-place update failed: the system installer.
+  ///
+  /// In en, this message translates to:
+  /// **'Android could not open the installer.'**
+  String get updateFailedInstaller;
+
+  /// The update banner's action on Android: download and install the release APK.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateActionUpdate;
+
+  /// The update banner's action once the APK is ready: open the system installer.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get updateActionInstall;
+
+  /// The update banner's action after a failed in-place update.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get updateActionRetry;
+
+  /// The update banner's action while the APK downloads: stop it.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get updateActionCancel;
+
+  /// The update banner's action off Android: open the release page.
+  ///
+  /// In en, this message translates to:
+  /// **'View Release'**
+  String get updateActionViewRelease;
+
+  /// Hides the update banner until the next launch.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get updateActionDismiss;
+
   /// Opens the third-party license list.
   ///
   /// In en, this message translates to:

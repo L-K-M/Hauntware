@@ -430,6 +430,114 @@
     "description": "The running app version.",
     "placeholders": {"version": {"type": "String"}}
   },
+  "settingsCheckForUpdates": "Check for updates",
+  "@settingsCheckForUpdates": {
+    "description": "Settings > About: the switch for the launch update check, worded as in the sibling apps."
+  },
+  "settingsCheckForUpdatesDetail": "Checks GitHub on launch. Nothing is downloaded until you choose to update.",
+  "@settingsCheckForUpdatesDetail": {
+    "description": "Under the update check's switch: what it does and what it never does on its own."
+  },
+  "updateAvailable": "Planchette {version} is available",
+  "@updateAvailable": {
+    "description": "The update banner's title when a newer suite release exists.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.9.6"
+      }
+    }
+  },
+  "updateDownloadSize": "{size} download",
+  "@updateDownloadSize": {
+    "description": "Under the update banner's title on Android: the size of the release APK.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "38.2 MiB"
+      }
+    }
+  },
+  "updateDownloading": "Downloading Planchette {version}…",
+  "@updateDownloading": {
+    "description": "The update banner's title while the release APK downloads.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.9.6"
+      }
+    }
+  },
+  "updateProgress": "{received} of {total}",
+  "@updateProgress": {
+    "description": "Under the update banner's title while the release APK downloads.",
+    "placeholders": {
+      "received": {
+        "type": "String",
+        "example": "12.0 MiB"
+      },
+      "total": {
+        "type": "String",
+        "example": "38.2 MiB"
+      }
+    }
+  },
+  "updateReady": "Planchette {version} is ready to install",
+  "@updateReady": {
+    "description": "The update banner's title once the release APK is downloaded and verified.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.9.6"
+      }
+    }
+  },
+  "updateFailed": "Planchette {version} could not be installed",
+  "@updateFailed": {
+    "description": "The update banner's title when the in-place update failed.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.9.6"
+      }
+    }
+  },
+  "updateFailedDownload": "The download did not finish. Check your connection and try again.",
+  "@updateFailedDownload": {
+    "description": "Why the in-place update failed: the download."
+  },
+  "updateFailedVerification": "The download did not match the release and was discarded.",
+  "@updateFailedVerification": {
+    "description": "Why the in-place update failed: the APK's digest did not match."
+  },
+  "updateFailedInstaller": "Android could not open the installer.",
+  "@updateFailedInstaller": {
+    "description": "Why the in-place update failed: the system installer."
+  },
+  "updateActionUpdate": "Update",
+  "@updateActionUpdate": {
+    "description": "The update banner's action on Android: download and install the release APK."
+  },
+  "updateActionInstall": "Install",
+  "@updateActionInstall": {
+    "description": "The update banner's action once the APK is ready: open the system installer."
+  },
+  "updateActionRetry": "Retry",
+  "@updateActionRetry": {
+    "description": "The update banner's action after a failed in-place update."
+  },
+  "updateActionCancel": "Cancel",
+  "@updateActionCancel": {
+    "description": "The update banner's action while the APK downloads: stop it."
+  },
+  "updateActionViewRelease": "View Release",
+  "@updateActionViewRelease": {
+    "description": "The update banner's action off Android: open the release page."
+  },
+  "updateActionDismiss": "Dismiss",
+  "@updateActionDismiss": {
+    "description": "Hides the update banner until the next launch."
+  },
   "settingsLicenses": "Open-source licenses",
   "@settingsLicenses": {"description": "Opens the third-party license list."},
   "settingsLicensesDetail": "Public domain (Unlicense). The libraries, fonts and engine it includes keep their own licenses.",

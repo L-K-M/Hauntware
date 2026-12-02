@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Settings and window state files use the shared atomic writer and
   write through symbolic links.
+- Planchette checks for updates once per launch, as the sibling apps do:
+  it asks GitHub whether a newer suite release exists and shows a banner
+  when one does. On Android the banner downloads and installs the
+  release APK once you choose Update; elsewhere it links to the release.
+  Nothing is downloaded on its own, and Settings › About › Check for
+  updates turns the check off. Android release builds now declare the
+  network permission it needs.
 
 ### Changed
 - On Android, Back with nothing unsaved leaves the app the system's way,

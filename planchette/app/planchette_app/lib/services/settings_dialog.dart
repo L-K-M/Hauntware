@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:ghost_fonts/ghost_fonts.dart';
 import 'package:ghost_keystore/app_lock.dart'
     show AppLockSettings, GhostAppLockSection, GhostAppLockSectionStrings;
+import 'package:ghost_update/ghost_update.dart' show UpdateCheckSettings;
 import 'package:planchette_editor/planchette_editor.dart';
 
 import '../l10n/app_localizations.dart';
@@ -22,9 +23,14 @@ class SettingsDialog extends StatefulWidget {
     required this.settings,
     this.appVersion,
     this.appLock,
+    this.updates,
   });
 
   final SettingsController settings;
+
+  /// The launch update check's switch; null leaves it out, as in tests
+  /// that build the dialog without one.
+  final UpdateCheckSettings? updates;
 
   /// The app lock's switch; null leaves the section out, as in tests that
   /// build the dialog without a lock.
@@ -40,6 +46,7 @@ class SettingsDialog extends StatefulWidget {
     required SettingsController settings,
     String? appVersion,
     AppLockSettings? appLock,
+    UpdateCheckSettings? updates,
   }) => showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -47,6 +54,7 @@ class SettingsDialog extends StatefulWidget {
       settings: settings,
       appVersion: appVersion,
       appLock: appLock,
+      updates: updates,
     ),
   );
 
@@ -70,9 +78,22 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.settings,
+    listenable: Listenable.merge([widget.settings, ?widget.updates]),
     builder: (context, _) => _dialog(context),
   );
+
+  /// The switch takes effect at once, through the update check, which
+  /// saves it first; a save that fails leaves it as it was and says so.
+  Future<void> _setCheckForUpdates(
+    UpdateCheckSettings updates,
+    bool enabled,
+  ) async {
+    try {
+      await updates.setEnabled(enabled);
+    } on SettingsNotSavedException {
+      // The settings error line under the dialog says why.
+    }
+  }
 
   Widget _dialog(BuildContext context) {
     final theme = Theme.of(context);
@@ -256,7 +277,18 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 null => l10n.settingsVersionUnknown,
                 final version => l10n.settingsVersion(version),
               }),
-              const SizedBox(height: 8),
+              if (widget.updates case final updates?)
+                SwitchListTile(
+                  key: const ValueKey('settings.checkForUpdates'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.settingsCheckForUpdates),
+                  subtitle: Text(l10n.settingsCheckForUpdatesDetail),
+                  value: updates.enabled,
+                  onChanged: (enabled) =>
+                      unawaited(_setCheckForUpdates(updates, enabled)),
+                )
+              else
+                const SizedBox(height: 8),
               // The notices of everything Planchette includes: Flutter's
               // NOTICES, plus the APK's Maven libraries on Android
               // (ghost_licenses).
@@ -399,8 +431,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
   void _apply(AppSettings next) => unawaited(widget.settings.update(next));
 
   /// Restore the preview without replacing layout changes from another
-  /// window or the View menu, or the app lock: its switch takes effect at
-  /// once, after its own authentication, so Cancel has nothing to undo.
+  /// window or the View menu, the app lock or the update check: their
+  /// switches take effect at once, the lock's after its own
+  /// authentication, so Cancel has nothing to undo.
   void _cancel() {
     unawaited(
       widget.settings.update(
@@ -408,6 +441,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           sidebarVisible: _value.sidebarVisible,
           sidebarWidth: _value.sidebarWidth,
           appLock: _value.appLock,
+          checkForUpdates: _value.checkForUpdates,
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:ghost_update/ghost_update.dart' show UpdateCheckController;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ghost_keystore/app_lock.dart' show AppLockController;
@@ -14,6 +15,7 @@ import 'services/app_settings.dart';
 import 'services/document_dialogs.dart';
 import 'services/document_workspace.dart';
 import 'services/session_journal.dart';
+import 'services/update_check.dart';
 
 /// The phone owns one workspace and uses the system document provider. Desktop
 /// window channels must never run before this app's first frame.
@@ -25,6 +27,7 @@ Future<void> runAndroidApp({String? appVersion}) async {
   );
   await settings.load();
   final appLock = openAppLock(settings);
+  final updates = openUpdateCheck(settings, android: true);
   // Beside the settings in the app's files folder, which is private and,
   // with backup off, never leaves the device.
   final journal = SessionJournal(
@@ -59,9 +62,11 @@ Future<void> runAndroidApp({String? appVersion}) async {
       journal,
       navigatorKey,
       appLock,
+      updates,
       appVersion,
     ),
   );
+  unawaited(checkForUpdateAtLaunch(updates, appVersion));
 }
 
 class _AndroidApp extends StatefulWidget {
@@ -71,6 +76,7 @@ class _AndroidApp extends StatefulWidget {
     this.journal,
     this.navigatorKey,
     this.appLock,
+    this.updates,
     this.appVersion,
   );
 
@@ -79,6 +85,7 @@ class _AndroidApp extends StatefulWidget {
   final SessionJournal journal;
   final GlobalKey<NavigatorState> navigatorKey;
   final AppLockController appLock;
+  final UpdateCheckController updates;
   final String? appVersion;
 
   @override
@@ -148,6 +155,7 @@ class _AndroidAppState extends State<_AndroidApp> {
     onQuit: _quit,
     appVersion: widget.appVersion,
     appLock: widget.appLock,
+    updates: widget.updates,
   );
 
   @override
@@ -155,6 +163,7 @@ class _AndroidAppState extends State<_AndroidApp> {
     _lifecycle.dispose();
     widget.appLock.dispose();
     widget.journal.dispose();
+    widget.updates.dispose();
     widget.workspace.dispose();
     widget.settings.dispose();
     super.dispose();

@@ -22,6 +22,7 @@ import 'services/save_siblings.dart';
 import 'services/semantics_view_routing.dart';
 import 'services/session_journal.dart';
 import 'services/window_host.dart';
+import 'services/update_check.dart';
 import 'services/workspace_catalog.dart';
 import 'services/workspace_remote_files.dart';
 import 'ui/workspace_connection_prompts.dart';
@@ -45,6 +46,7 @@ Future<void> main(List<String> arguments) async {
   // Before any window: the first frame of every window is already behind
   // the lock screen when the lock is on.
   final appLock = openAppLock(settings);
+  final updates = openUpdateCheck(settings, android: false);
 
   // The hot-exit journal, in the app's private support folder; a second
   // running instance finds it locked and keeps nothing.
@@ -168,9 +170,11 @@ Future<void> main(List<String> arguments) async {
         remoteFiles: openRemoteFiles,
         appVersion: appVersion,
         appLock: appLock,
+        updates: updates,
       ),
     ),
   );
+  unawaited(checkForUpdateAtLaunch(updates, appVersion));
 
   // Last session's windows come back before this launch's files open, so
   // those land in the restored active window.

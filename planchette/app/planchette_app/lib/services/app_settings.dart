@@ -43,6 +43,7 @@ final class AppSettings {
     this.unsavedOnQuit = UnsavedOnQuit.keep,
     this.saveAsFolders = const SaveAsFolders(),
     this.appLock = false,
+    this.checkForUpdates = true,
   });
 
   /// Bounds a stored size so a bad file cannot make the editor unreadable.
@@ -131,6 +132,12 @@ final class AppSettings {
   /// device authentication.
   final bool appLock;
 
+  /// Whether a launch asks GitHub, once, whether a newer suite release
+  /// exists, as the sibling apps do; nothing is downloaded until the user
+  /// chooses to update. On unless the user turned it off; only
+  /// [SettingsController.saveCheckForUpdates] changes it.
+  final bool checkForUpdates;
+
   AppSettings copyWith({
     ThemeMode? themeMode,
     int? fontSize,
@@ -145,6 +152,7 @@ final class AppSettings {
     UnsavedOnQuit? unsavedOnQuit,
     SaveAsFolders? saveAsFolders,
     bool? appLock,
+    bool? checkForUpdates,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
     fontSize: fontSize ?? this.fontSize,
@@ -159,6 +167,7 @@ final class AppSettings {
     unsavedOnQuit: unsavedOnQuit ?? this.unsavedOnQuit,
     saveAsFolders: saveAsFolders ?? this.saveAsFolders,
     appLock: appLock ?? this.appLock,
+    checkForUpdates: checkForUpdates ?? this.checkForUpdates,
   );
 
   Map<String, Object?> toJson() => {
@@ -182,6 +191,7 @@ final class AppSettings {
       'unsavedOnQuit': unsavedOnQuit.name,
     if (!saveAsFolders.isEmpty) 'saveAsFolders': saveAsFolders.toJson(),
     if (appLock) 'appLock': true,
+    if (!checkForUpdates) 'checkForUpdates': false,
   };
 
   /// Read a stored document, falling back field by field. One bad value costs
@@ -213,6 +223,10 @@ final class AppSettings {
           : fallback.unsavedOnQuit,
       saveAsFolders: SaveAsFolders.fromJson(json['saveAsFolders']),
       appLock: _appLock(json['appLock']),
+      // Only a stored `false` turns the check off: an absent key, as in
+      // every file written before it existed, or a damaged one reads as
+      // on, the default.
+      checkForUpdates: json['checkForUpdates'] != false,
     );
   }
 
@@ -299,6 +313,7 @@ final class AppSettings {
       other.unsavedOnQuit == unsavedOnQuit &&
       other.saveAsFolders == saveAsFolders &&
       other.appLock == appLock &&
+      other.checkForUpdates == checkForUpdates &&
       _listsEqual(other.recentTextTools, recentTextTools) &&
       _listsEqual(other.recentDocuments, recentDocuments);
 
@@ -322,6 +337,7 @@ final class AppSettings {
     unsavedOnQuit,
     saveAsFolders,
     appLock,
+    checkForUpdates,
     jsonEncode(recentTextTools),
     Object.hashAll(recentDocuments),
   );
@@ -581,6 +597,19 @@ final class SettingsController extends ChangeNotifier {
     await flush();
     if (_error == null) return;
     _value = _value.copyWith(appLock: !enabled);
+    notifyListeners();
+    throw SettingsNotSavedException(_error!);
+  }
+
+  /// Stores [enabled] as the update check's setting and waits until it is
+  /// on disk, for the update check's controller: like [saveAppLock], a
+  /// failed write throws, and the value in force goes back to what it was.
+  Future<void> saveCheckForUpdates(bool enabled) async {
+    if (_value.checkForUpdates == enabled) return;
+    await update(_value.copyWith(checkForUpdates: enabled));
+    await flush();
+    if (_error == null) return;
+    _value = _value.copyWith(checkForUpdates: !enabled);
     notifyListeners();
     throw SettingsNotSavedException(_error!);
   }
