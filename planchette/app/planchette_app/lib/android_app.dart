@@ -138,7 +138,7 @@ class _AndroidAppState extends State<_AndroidApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => unawaited(widget.workspace.checkDisk()),
+      onResume: _resumed,
       onInactive: _keep,
       // Android may end a paused process without warning: what is open
       // must already be on disk.
@@ -152,6 +152,25 @@ class _AndroidAppState extends State<_AndroidApp> {
     unawaited(widget.journal.flushAll());
   }
 
+  /// Whether the app last left through [_quit]: Android only moves it to
+  /// the background, and a process it does not end resumes as it was.
+  bool _left = false;
+
+  void _resumed() {
+    // Back in the app after leaving it: the quit did not happen after all,
+    // so the editors unlock and the journal records again, as when a
+    // desktop quit is called off.
+    if (_left) {
+      _left = false;
+      widget.workspace.releaseQuit();
+      widget.journal.thaw();
+    }
+    unawaited(widget.workspace.checkDisk());
+  }
+
+  /// File › Quit, and Back with unsaved documents: leaves the app the
+  /// platform's way, as the sibling apps do, once the unsaved-document
+  /// guard agrees.
   Future<void> _quit() async {
     if (!await widget.workspace.confirmQuit()) return;
     widget.journal.freeze();
@@ -159,9 +178,11 @@ class _AndroidAppState extends State<_AndroidApp> {
       await widget.settings.flush();
     } on Object {
       // The app stays open, so its windows must be kept again.
+      widget.workspace.releaseQuit();
       widget.journal.thaw();
       rethrow;
     }
+    _left = true;
     await SystemNavigator.pop();
   }
 

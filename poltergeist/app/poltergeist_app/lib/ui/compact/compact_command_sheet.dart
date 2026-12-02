@@ -35,7 +35,9 @@ final class CompactSheetAction {
 /// members under its own caption, since a sheet has no room for
 /// flyouts. Disabled rows stay visible with the command's reason, so
 /// the sheet's shape never shifts with state and a greyed verb says why.
-/// [leading] verbs list first, under the title.
+/// [leading] verbs list first, under the title. Commands that need the
+/// wide layout ([RegisteredCommand.wideOnly]) are left out: there is no
+/// sidebar to hide, nor a second pane on screen to focus or follow.
 Future<void> showCompactCommandSheet(
   BuildContext context, {
   required String title,
@@ -45,7 +47,10 @@ Future<void> showCompactCommandSheet(
 }) {
   final l10n = AppLocalizations.of(context);
   final menus = buildAppMenus(
-    commands: commands,
+    commands: [
+      for (final command in commands)
+        if (!command.wideOnly) command,
+    ],
     l10n: l10n,
     platform: Theme.of(context).platform,
   );

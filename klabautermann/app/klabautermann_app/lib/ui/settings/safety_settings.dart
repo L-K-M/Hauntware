@@ -1,11 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:ghost_keystore/app_lock.dart' show AppLockSettings;
 import 'package:klabautermann_core/klabautermann_core.dart'
     show kAdminExpiryChoices;
 
-import '../app_lock_settings.dart';
 import '../../controllers/safety_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'setting_write.dart';
@@ -15,12 +13,9 @@ import 'setting_write.dart';
 /// (SAF-22), each mark with a button that removes it. Per-server
 /// management and read-only live in the server header's Safety menu.
 class SafetyTab extends StatelessWidget {
-  const SafetyTab({super.key, required this.safety, this.appLock});
+  const SafetyTab({super.key, required this.safety});
 
   final SafetySettings safety;
-
-  /// Null where the app lock is left out.
-  final AppLockSettings? appLock;
 
   /// As [AppearanceTab._setMode]: the control moves once the app took the
   /// change, and a change it took but could not save says so.
@@ -115,10 +110,6 @@ class SafetyTab extends StatelessWidget {
                   ),
                 ),
               ),
-            if (appLock case final appLock?) ...[
-              const SizedBox(height: 24),
-              AppLockSection(lock: appLock),
-            ],
           ],
         );
       },

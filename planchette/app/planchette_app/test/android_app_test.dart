@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghost_ui/ghost_ui.dart' show commandPaletteQueryKey;
 import 'package:planchette_app/android_app.dart';
@@ -12,57 +11,13 @@ import 'package:planchette_app/services/settings_dialog.dart';
 import 'services/document_workspace_test.dart'
     show FakeDialogs, MemoryDocuments;
 import 'services/memory_settings.dart';
-
-/// Lets file work the app started inside the test's fake-async zone run to
-/// its end: real IO completes only while real time passes, and what follows
-/// it only on a pump. A write or listing left halfway holds a handle that
-/// stops Windows from deleting the temporary folder.
-Future<void> _settleFiles(WidgetTester tester) async {
-  for (var i = 0; i < 20; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump();
-  }
-}
+import 'support/android_runner.dart';
 
 void main() {
-  /// Mocks the Android runner over a temporary files folder, answering how
-  /// many times the app asked to exit.
-  ({Directory directory, int Function() exits}) mockRunner() {
-    final directory = Directory.systemTemp.createTempSync(
-      'planchette-android-test-',
-    );
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const documents = MethodChannel('planchette/documents');
-    messenger.setMockMethodCallHandler(
-      documents,
-      (call) async => switch (call.method) {
-        'settingsPath' => '${directory.path}/settings.json',
-        'recoveries' => <String>[],
-        _ => throw StateError(
-          'Unexpected Android startup call: ${call.method}',
-        ),
-      },
-    );
-    var exits = 0;
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'SystemNavigator.pop') exits++;
-      return null;
-    });
-    addTearDown(() {
-      messenger.setMockMethodCallHandler(documents, null);
-      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
-    });
-    return (directory: directory, exits: () => exits);
-  }
-
   testWidgets(
     'Android Back keeps unsaved edits for the next launch without asking',
     (tester) async {
-      final runner = mockRunner();
+      final runner = mockAndroidRunner();
       await tester.runAsync(runAndroidApp);
       await tester.pumpAndSettle();
       final app = tester.widget<PlanchetteApp>(find.byType(PlanchetteApp));
@@ -85,7 +40,44 @@ void main() {
       ).listSync().whereType<File>().where((f) => f.path.endsWith('.json'));
       expect(kept.single.readAsStringSync(), contains('keep my edits'));
       await tester.pumpWidget(const SizedBox.shrink());
-      await _settleFiles(tester);
+      await settleFiles(tester);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  testWidgets(
+    'with nothing unsaved, Back is the platform\'s and leaves the app',
+    (tester) async {
+      final runner = mockAndroidRunner();
+      // Hot exit off, so no journal writes behind the test's back.
+      File(
+        '${runner.directory.path}/settings.json',
+      ).writeAsStringSync('{"unsavedOnQuit":"ask"}');
+      await tester.runAsync(runAndroidApp);
+      await tester.pumpAndSettle();
+      final app = tester.widget<PlanchetteApp>(find.byType(PlanchetteApp));
+      bool backLeaves() => tester
+          .widget<PopScope<Object?>>(
+            find.byWidgetPredicate((widget) => widget is PopScope),
+          )
+          .canPop;
+      expect(backLeaves(), isTrue);
+
+      // Unsaved text hands Back to the guard instead.
+      app.workspace.active!.editor.text.text = 'unsaved';
+      await tester.pumpAndSettle();
+      expect(backLeaves(), isFalse);
+      app.workspace.active!.editor.text.text = '';
+      await tester.pumpAndSettle();
+      expect(backLeaves(), isTrue);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(runner.exits(), 1);
+      expect(find.textContaining('Save changes'), findsNothing);
+      expect(app.workspace.interactionLocked, isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await settleFiles(tester);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
@@ -93,7 +85,7 @@ void main() {
   testWidgets('Android opens server files from Commands, as the desktop does', (
     tester,
   ) async {
-    final runner = mockRunner();
+    final runner = mockAndroidRunner();
     // Hot exit off: no journal for this second Android app in the file.
     File(
       '${runner.directory.path}/settings.json',
@@ -108,13 +100,13 @@ void main() {
     // Folders stay a desktop feature: Android has no folder to list.
     expect(find.text('Open Folder…'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
-    await _settleFiles(tester);
+    await settleFiles(tester);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets(
     'Android starts without desktop channels and guards system Back',
     (tester) async {
-      final runner = mockRunner();
+      final runner = mockAndroidRunner();
       // With hot exit off, Back asks as it always did.
       File(
         '${runner.directory.path}/settings.json',
@@ -141,7 +133,7 @@ void main() {
       expect(runner.exits(), 1);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
-      await _settleFiles(tester);
+      await settleFiles(tester);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
   );

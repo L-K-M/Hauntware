@@ -127,6 +127,15 @@ abstract class SettingsBackend implements Listenable {
 
   Future<SyncCounts> syncNow();
 
+  /// Whether changes made on this device may not have reached the sync
+  /// server: what [signOutSync] would leave on this device only.
+  Future<bool> syncHasUnsentChanges();
+
+  /// Signs this device out of the sync account. Everything on the device
+  /// stays, and so does what the account holds. Throws, changing nothing,
+  /// when it could not finish.
+  Future<void> signOutSync();
+
   /// Settles one of [SyncStatus.pinConflicts]: keeps this device's pin
   /// ([keepLocal]) or trusts the pulled key.
   Future<PulledPinResolution> resolvePinConflict(
@@ -227,7 +236,16 @@ class SyncStatus {
     this.lastSyncAt,
     this.lastSyncError,
     this.pinConflicts = const [],
+    this.username,
+    this.baseUrl,
   });
+
+  /// The account this device is signed in to, or both null.
+  final String? username;
+  final String? baseUrl;
+
+  /// Whether this device is signed in to a sync account.
+  bool get enrolled => username != null && baseUrl != null;
 
   final bool syncing;
   final DateTime? lastSyncAt;
@@ -247,6 +265,8 @@ class SyncStatus {
       for (final conflict in json['pinConflicts'] as List? ?? const [])
         hostKeyConflictFromJson((conflict as Map).cast<String, dynamic>()),
     ],
+    username: json['username'] as String?,
+    baseUrl: json['baseUrl'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -255,6 +275,8 @@ class SyncStatus {
     if (lastSyncError != null) 'lastSyncError': lastSyncError,
     if (pinConflicts.isNotEmpty)
       'pinConflicts': [for (final c in pinConflicts) hostKeyConflictToJson(c)],
+    'username': ?username,
+    'baseUrl': ?baseUrl,
   };
 }
 

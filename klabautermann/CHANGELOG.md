@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The app lock's switch, "Require device authentication", moved from
+  Settings > Safety to Settings > General, where Séance and Poltergeist
+  have it. The phone's home screen is titled Klabautermann instead of
+  Fleet, as the sibling apps title theirs.
 - Settings > Sync signs in to the sync account in place, as Séance's
   and Poltergeist's Sync tabs do: the server address, account name,
   password and encryption passphrase, then the same confirmation as the

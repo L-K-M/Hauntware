@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ghost_keystore/app_lock.dart' show AppLockSettings;
 import 'package:ghost_ui/ghost_ui.dart' show showTopToast;
 import 'package:ghost_update/ghost_update.dart';
 
+import '../app_lock_settings.dart';
 import '../about_dialog.dart';
 import '../../controllers/announcement_controller.dart';
 import '../../controllers/cadence_controller.dart';
@@ -15,7 +17,8 @@ import 'setting_write.dart';
 
 /// The General tab: A11Y-15's switch for threshold-band announcements
 /// (D60), which the Overview's health card links to, the device name the
-/// host syslog line gives (SAF-13, M5 plan Q6), and the about row (M16):
+/// host syslog line gives (SAF-13, M5 plan Q6), the app lock (SAF-20), as
+/// Séance's and Poltergeist's General tabs carry it, and the about row (M16):
 /// the app title with its preview label and the version, opening the
 /// About dialog. Phones have no About command, so this row is their way
 /// to the dialog.
@@ -27,6 +30,7 @@ class GeneralTab extends StatelessWidget {
     this.logDisplay,
     this.timeDisplay,
     this.deviceName,
+    this.appLock,
     this.updateChecks,
     required this.appVersion,
   });
@@ -44,6 +48,9 @@ class GeneralTab extends StatelessWidget {
 
   /// As [SettingsPage.deviceName].
   final DeviceNameSettings? deviceName;
+
+  /// As [SettingsPage.appLock].
+  final AppLockSettings? appLock;
 
   /// As [SettingsPage.updateChecks].
   final UpdateCheckSettings? updateChecks;
@@ -256,6 +263,10 @@ class GeneralTab extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             DeviceNameField(deviceName: deviceName),
+          ],
+          if (appLock case final appLock?) ...[
+            const SizedBox(height: 24),
+            AppLockSection(lock: appLock),
           ],
           const SizedBox(height: 24),
           Semantics(

@@ -736,6 +736,31 @@ class _SettingsScreenState extends State<SettingsScreen>
             'server. A separate passphrase encrypts synced credentials end '
             'to end and cannot be recovered by the server.',
       ),
+      // The account this device is signed in to, and the way out, as
+      // Poltergeist's and Klabautermann's Sync tabs offer it.
+      ListenableBuilder(
+        listenable: _backend,
+        builder: (context, _) {
+          final status = _backend.syncStatus;
+          if (!status.enrolled) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                Text('Signed in as ${status.username} on ${status.baseUrl}'),
+                OutlinedButton(
+                  key: const ValueKey('sync.signOut'),
+                  onPressed: _saving ? null : _signOut,
+                  child: const Text('Sign out'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
       const Text(
         'Sync server configs across devices via your self-hosted server. '
         'Your account password signs in to the server. A separate vault '
@@ -1301,6 +1326,79 @@ class _SettingsScreenState extends State<SettingsScreen>
       );
     } catch (e) {
       if (mounted) showTopToastIn(context, message: 'Host key: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Asks first, saying what stays and whether changes made here may not
+  /// have reached the server, then signs this device out.
+  Future<void> _signOut() async {
+    final bool unsent;
+    try {
+      unsent = await _backend.syncHasUnsentChanges();
+    } catch (e) {
+      if (mounted) setState(() => _syncStatus = 'Failed: $e');
+      return;
+    }
+    if (!mounted) return;
+    final status = _backend.syncStatus;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out of sync?'),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'This device stops syncing with ${status.username} on '
+              '${status.baseUrl}. Its servers, snippets and saved passwords '
+              'stay on this device, and the account keeps what it holds. '
+              'Sign in again to resume.',
+            ),
+            if (unsent) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Some changes made on this device may not have reached the '
+                'server. They stay on this device and sync when you sign in '
+                'again.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          // The default, as Return chooses it: the dialog only asks to
+          // confirm what the user just chose.
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _saving = true;
+      _syncStatus = 'Signing out…';
+    });
+    try {
+      await _backend.signOutSync();
+      if (mounted) {
+        setState(
+          () => _syncStatus =
+              'Signed out. This device keeps its servers and saved passwords.',
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _syncStatus = 'Sign-out failed: $e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

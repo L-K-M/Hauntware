@@ -49,7 +49,7 @@ final SidebarKitStrings serverSidebarStrings = SidebarKitStrings(
   filterHint: 'Filter servers…',
   filterClear: 'Clear filter',
   addMenu: 'New server or import',
-  settings: 'Sync & settings',
+  settings: 'Settings',
   rowMenu: 'More actions',
   compactRows: 'Compact rows',
   comfortableRows: 'Comfortable rows',
