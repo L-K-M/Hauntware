@@ -29,8 +29,10 @@ import 'package:ghost_ui/ghost_ui.dart'
         ghostMenuSignature,
         ghostPlatformMenuGroups,
         showCommandPalette;
+import 'package:ghost_update/ghost_update.dart' show UpdateCheckController;
 import 'package:planchette_editor/planchette_editor.dart'
     hide GhostMenuDivider, GhostMenuItem;
+import 'package:url_launcher/url_launcher.dart' show launchUrl;
 
 import 'l10n/app_localizations.dart';
 import 'services/app_settings.dart';
@@ -46,6 +48,7 @@ import 'theme/planchette_theme.dart';
 import 'widgets/disk_notice.dart';
 import 'widgets/document_status_bar.dart';
 import 'widgets/tab_strip.dart';
+import 'widgets/update_banner.dart';
 import 'widgets/folder_browser.dart';
 
 /// The color the native window shows before the first Flutter frame. Must be
@@ -81,6 +84,7 @@ class PlanchetteApp extends StatelessWidget {
     this.remoteFiles,
     this.appVersion,
     this.appLock,
+    this.updates,
   });
 
   /// This window's documents. Equals `window.workspace` when [window] is
@@ -115,6 +119,11 @@ class PlanchetteApp extends StatelessWidget {
   /// covers this window's routes and dialogs, the hot-exit documents
   /// restored at launch included.
   final AppLockController? appLock;
+
+  /// The launch update check every window shares: its banner shows above
+  /// the documents and its switch in Settings. Null runs without one, as
+  /// the tests that build the app directly do.
+  final UpdateCheckController? updates;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -158,6 +167,7 @@ class PlanchetteApp extends StatelessWidget {
         remoteFiles: remoteFiles,
         appVersion: appVersion,
         appLock: appLock,
+        updates: updates,
       ),
     ),
   );
@@ -174,6 +184,7 @@ class _DocumentShell extends StatefulWidget {
     this.remoteFiles,
     this.appVersion,
     this.appLock,
+    this.updates,
   });
   final DocumentWorkspace workspace;
   final SettingsController settings;
@@ -184,6 +195,7 @@ class _DocumentShell extends StatefulWidget {
   final Future<WorkspaceRemoteFiles> Function()? remoteFiles;
   final String? appVersion;
   final AppLockController? appLock;
+  final UpdateCheckController? updates;
 
   @override
   State<_DocumentShell> createState() => _DocumentShellState();
@@ -287,6 +299,7 @@ class _DocumentShellState extends State<_DocumentShell>
         settings: settings,
         appVersion: widget.appVersion,
         appLock: widget.appLock,
+        updates: widget.updates,
       );
     } finally {
       _settingsOpen = false;
@@ -2000,6 +2013,13 @@ class _DocumentShellState extends State<_DocumentShell>
                         key: const ValueKey('settings-error-banner'),
                         message: error,
                         onDismiss: settings.clearError,
+                      ),
+                    if (widget.updates case final updates?)
+                      UpdateBanner(
+                        updates: updates,
+                        openRelease: (url) async {
+                          await launchUrl(url);
+                        },
                       ),
                     if (active?.publication != null) _remoteNotice(active!),
                     Expanded(

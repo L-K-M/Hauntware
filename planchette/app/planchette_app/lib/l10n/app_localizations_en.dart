@@ -626,6 +626,72 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsCheckForUpdates => 'Check for updates';
+
+  @override
+  String get settingsCheckForUpdatesDetail =>
+      'Checks GitHub on launch. Nothing is downloaded until you choose to update.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Planchette $version is available';
+  }
+
+  @override
+  String updateDownloadSize(String size) {
+    return '$size download';
+  }
+
+  @override
+  String updateDownloading(String version) {
+    return 'Downloading Planchette $version…';
+  }
+
+  @override
+  String updateProgress(String received, String total) {
+    return '$received of $total';
+  }
+
+  @override
+  String updateReady(String version) {
+    return 'Planchette $version is ready to install';
+  }
+
+  @override
+  String updateFailed(String version) {
+    return 'Planchette $version could not be installed';
+  }
+
+  @override
+  String get updateFailedDownload =>
+      'The download did not finish. Check your connection and try again.';
+
+  @override
+  String get updateFailedVerification =>
+      'The download did not match the release and was discarded.';
+
+  @override
+  String get updateFailedInstaller => 'Android could not open the installer.';
+
+  @override
+  String get updateActionUpdate => 'Update';
+
+  @override
+  String get updateActionInstall => 'Install';
+
+  @override
+  String get updateActionRetry => 'Retry';
+
+  @override
+  String get updateActionCancel => 'Cancel';
+
+  @override
+  String get updateActionViewRelease => 'View Release';
+
+  @override
+  String get updateActionDismiss => 'Dismiss';
+
+  @override
   String get settingsLicenses => 'Open-source licenses';
 
   @override

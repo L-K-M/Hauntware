@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The launch update check and its in-place APK download. Flutter only
+         adds INTERNET to the debug/profile manifests, so release builds need
+         it declared here explicitly, as the sibling apps do. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- The app lock's biometric prompt (local_auth). -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application

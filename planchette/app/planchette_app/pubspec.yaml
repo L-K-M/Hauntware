@@ -28,6 +28,12 @@ dependencies:
     path: ../../packages/ghost_servers
   ghost_ui:
     path: ../../packages/ghost_ui
+  # The launch update check and its Android in-place install, shared with
+  # the sibling apps.
+  ghost_apk_update:
+    path: ../../packages/ghost_apk_update
+  ghost_update:
+    path: ../../packages/ghost_update
   intl: 0.20.3
   # The app lock's device authentication (ghost_keystore's
   # LocalDeviceAuthenticator), at Poltergeist's and Klabautermann's pin.
@@ -48,6 +54,8 @@ dependencies:
     path: ../../../poltergeist/packages/poltergeist_core
   seance_core:
     path: ../../../seance/packages/seance_core
+  # The update banner's View Release off Android, at the siblings' pin.
+  url_launcher: 6.3.3
   window_manager: 0.5.2
 
 dev_dependencies:

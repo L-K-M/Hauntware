@@ -2504,6 +2504,12 @@ feedback must remain quiet and usable without animation or thematic copy.
   settings/About once either exists. Never add networked features (model
   completion, update checks) without revisiting this promise first — Q21's
   ghost suggest stays local for the same reason.
+  *Revisited 2026-12-02 (owner):* Planchette runs the sibling apps' launch
+  update check, one plain GET of GitHub's latest-release endpoint with no
+  identifier, compared locally, on by default and switched off in Settings ›
+  About, where its subtitle says what it does. Nothing downloads until the
+  user chooses to update. The README says so. Telemetry stays out, and
+  model completion still needs its own decision.
 
 - **D0. Unicode suspicion checked and dropped.** `findSearchMatches` has
   a fallback when lowercase conversion changes text length. The inherited

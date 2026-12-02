@@ -46,7 +46,10 @@ the Windows build is portable. `--install` also builds the Android APK where an
 Android SDK is found and installs it on the connected device.
 
 The standalone app targets Android, macOS, Linux, and Windows. Desktop server
-workspaces use an optional existing sync account. It has no telemetry or updater.
+workspaces use an optional existing sync account. It has no telemetry. Once per
+launch it asks GitHub whether a newer release exists, as the sibling apps do,
+and shows a banner when one does; nothing is downloaded until you choose to
+update, and Settings › About › Check for updates turns the check off.
 
 ### Android
 

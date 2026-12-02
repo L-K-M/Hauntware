@@ -219,7 +219,11 @@ PRs.
 
 The standalone app targets Android, macOS, Windows, and Linux. Desktops use tabbed
 document windows and optional local/remote folder workspaces. It has no
-telemetry or updater. The shared Flutter surface stays usable in the host
+telemetry. It runs the sibling apps' launch update check
+(`lib/services/update_check.dart`, ghost_update), which ANALYSIS D6 records:
+one plain GET of GitHub's latest release per launch, compared locally, opted
+out of in Settings, and on Android an in-place APK update only once the user
+chooses it. The shared Flutter surface stays usable in the host
 apps' existing mobile flows. Android starts one workspace without the desktop
 window host. Its `AndroidDocuments` service maps system document-provider
 identities onto the existing `DocumentStore` boundary; private staging reuses
