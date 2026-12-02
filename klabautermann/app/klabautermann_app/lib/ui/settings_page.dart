@@ -116,8 +116,9 @@ class SettingsPage extends StatefulWidget {
   /// Null in tests that leave safety out, where the tab is a placeholder.
   final SafetySettings? safety;
 
-  /// The app lock (SAF-20) in the Safety tab; null in tests that leave it
-  /// out, where the tab shows no app lock.
+  /// The app lock (SAF-20) in the General tab, where Séance and Poltergeist
+  /// have theirs; null in tests that leave it out, where the tab shows no
+  /// app lock.
   final AppLockSettings? appLock;
 
   /// Null in tests that leave it out, where the Sync tab is a placeholder.
@@ -248,6 +249,7 @@ class _SettingsPageState extends State<SettingsPage>
                 logDisplay: widget.logDisplay,
                 timeDisplay: widget.timeDisplay,
                 deviceName: widget.deviceName,
+                appLock: widget.appLock,
                 updateChecks: widget.updateChecks,
                 appVersion: widget.appVersion,
               ),
@@ -271,7 +273,6 @@ class _SettingsPageState extends State<SettingsPage>
               ),
               SettingsTab.safety when widget.safety != null => SafetyTab(
                 safety: widget.safety!,
-                appLock: widget.appLock,
               ),
               SettingsTab.alerts when widget.thresholds != null =>
                 ThresholdsTab(thresholds: widget.thresholds!),

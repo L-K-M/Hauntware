@@ -5,6 +5,16 @@ up next. Read [AGENTS.md](../AGENTS.md) for build/test commands and
 [../docs/design/klabautermann/](../../docs/design/klabautermann/) for the
 normative plan (`03-ARCHITECTURE.md` §2 is the decision log).
 
+## Settings aligned with the siblings (2026-12-02)
+
+The app lock's section (SAF-20) moved from the Safety tab to General,
+between Device and About, where Séance and Poltergeist keep theirs; the
+settings window's General tab carries it too. The phone's fleet list is
+titled with `appName` ("Klabautermann") instead of `fleetTitle`
+("Fleet"), which is gone; `appTitle` keeps the preview label for the
+task switcher and About. Two settings window tests now scroll their row
+wholly into view before using it, since General is taller.
+
 ## Sign-in in Settings > Sync (2026-12-01)
 
 Settings > Sync's account section (`ui/settings/sync_account_section.dart`)

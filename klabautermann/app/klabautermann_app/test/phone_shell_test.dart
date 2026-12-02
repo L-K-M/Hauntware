@@ -15,7 +15,7 @@ void main() {
     await pumpApp(tester, size: const Size(390, 800), servers: twoServers);
 
     expect(find.byType(PhoneShell), findsOneWidget);
-    expect(find.text('Fleet'), findsOneWidget);
+    expect(find.text('Klabautermann'), findsOneWidget);
     expect(find.text('web-1'), findsOneWidget);
     expect(find.text('db-1'), findsOneWidget);
   });

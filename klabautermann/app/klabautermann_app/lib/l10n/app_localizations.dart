@@ -100,11 +100,11 @@ abstract class AppLocalizations {
   /// **'Klabautermann (preview)'**
   String get appTitle;
 
-  /// No description provided for @fleetTitle.
+  /// The product name alone, an identity, never translated: the phone's home title, as Séance's, Poltergeist's and Planchette's phone bars carry theirs. The preview label stays in appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Fleet'**
-  String get fleetTitle;
+  /// **'Klabautermann'**
+  String get appName;
 
   /// No description provided for @fleetSectionServers.
   ///

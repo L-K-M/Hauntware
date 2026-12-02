@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Klabautermann (preview)';
 
   @override
-  String get fleetTitle => 'Fleet';
+  String get appName => 'Klabautermann';
 
   @override
   String get fleetSectionServers => 'Servers';
