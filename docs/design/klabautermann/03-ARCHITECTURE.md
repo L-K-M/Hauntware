@@ -2147,7 +2147,9 @@ One flow, built for phones with many servers:
 
 As built in M2 (K49b, D63), steps 1 and 2 are one sheet behind the sync
 control (the fleet rail's sync chip, the phone's sync button) while the
-device is not signed in: step 1 explains and takes the server address,
+device is not signed in, and, since 2026-12-01, the same two steps in
+place in Settings > Sync, which then shows the account, how the latest
+sync went, Sync now and the sign-out: step 1 explains and takes the server address,
 account name, password and encryption passphrase (Séance accounts may
 have both), checked with the suite's `validateSyncEnrollment`; step 2
 holds the fleet assertion and the two MVP disclosures, and its "Sign in"

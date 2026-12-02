@@ -10,7 +10,11 @@ import 'package:klabautermann_core/klabautermann_core.dart'
     show
         SecretsRestoreSummary,
         SyncAccountInfo,
+        SyncFailure,
+        SyncOperation,
+        SyncPhase,
         SyncPinConflict,
+        SyncStatus,
         VaultRestorePolicy;
 
 import '../../controllers/account_size.dart';
@@ -29,7 +33,8 @@ import '../../controllers/pin_publication_controller.dart';
 import '../../controllers/recovery_controller.dart';
 import '../../controllers/safety_controller.dart';
 import '../../controllers/sync_secrets_controller.dart';
-import '../../controllers/sync_controller.dart' show PinConflictsSettings;
+import '../../controllers/sync_controller.dart'
+    show PinConflictsSettings, SyncSignInSettings;
 import '../../controllers/sync_sign_out.dart';
 import '../../controllers/threshold_controller.dart';
 import '../../ui/charts/charts.dart' show ChartThresholds;
@@ -206,6 +211,15 @@ final class RemoteSettings extends GhostSettingsWindowClient<SettingsTab> {
     (method) => invoke(method.name, null),
   );
 
+  /// The Sync tab's sign-in, Sync now and latest outcome (03 §4.3), from
+  /// the latest snapshot; null when the app offers no sign-in.
+  RemoteSyncSignIn? get syncSignIn => _hasSyncSignIn ? _syncSignIn : null;
+  bool _hasSyncSignIn = false;
+  late final RemoteSyncSignIn _syncSignIn = RemoteSyncSignIn._(
+    (method, argument) => invoke(method.name, argument),
+    pinPublication,
+  );
+
   /// The Sync tab's account size (SYN-09), from the latest snapshot.
   final ValueNotifier<AccountSize?> accountSize = ValueNotifier(null);
 
@@ -271,6 +285,9 @@ final class RemoteSettings extends GhostSettingsWindowClient<SettingsTab> {
     final syncAccount = snapshot[SettingsLinkKey.syncAccount.name];
     _hasSignOut = syncAccount != null;
     _signOut._apply(decodeSyncAccount(syncAccount));
+    final syncSignIn = snapshot[SettingsLinkKey.syncSignIn.name] as Map?;
+    _hasSyncSignIn = syncSignIn != null;
+    _syncSignIn._apply(syncSignIn?.cast<String, Object?>());
     final recovery = snapshot[SettingsLinkKey.recovery.name] as Map?;
     _hasRecovery = recovery != null;
     _recovery._apply(recovery?.cast<String, Object?>());
@@ -303,6 +320,7 @@ final class RemoteSettings extends GhostSettingsWindowClient<SettingsTab> {
     pinConflicts.dispose();
     accountSize.dispose();
     _signOut.dispose();
+    _syncSignIn.dispose();
     _recovery.dispose();
     monitorSet.dispose();
     safety.dispose();
@@ -758,6 +776,108 @@ final class RemoteSyncSignOut extends ChangeNotifier
       await _call(SettingsLinkMethod.signOutSync);
     } on Exception catch (error) {
       throw SyncSignOutFailedException('$error');
+    }
+  }
+}
+
+/// [SyncSignInSettings] over the link: the account's state as the latest
+/// snapshot carries it, and a sign-in and rounds that run in the app's
+/// isolate. A call the link fails to carry answers as a failed operation,
+/// as the app's controller answers one the engine could not run.
+final class RemoteSyncSignIn extends ChangeNotifier
+    implements SyncSignInSettings {
+  RemoteSyncSignIn._(this._call, this.pinPublication);
+
+  final Future<Object?> Function(SettingsLinkMethod method, Object? argument)
+  _call;
+
+  @override
+  final PinPublicationSettings pinPublication;
+
+  Map<String, Object?> _state = const {};
+
+  void _apply(Map<String, Object?>? json) {
+    final state = json ?? const {};
+    if (mapEquals(state, _state)) return;
+    _state = state;
+    notifyListeners();
+  }
+
+  @override
+  SyncAccountInfo? get account {
+    final baseUrl = _state[SettingsLinkKey.baseUrl.name] as String?;
+    final username = _state[SettingsLinkKey.username.name] as String?;
+    if (baseUrl == null || username == null) return null;
+    return SyncAccountInfo(baseUrl: baseUrl, username: username);
+  }
+
+  @override
+  bool get busy => _state[SettingsLinkKey.busy.name] as bool? ?? false;
+
+  @override
+  bool get needsSignIn =>
+      _state[SettingsLinkKey.needsSignIn.name] as bool? ?? true;
+
+  @override
+  bool get accountFull =>
+      _state[SettingsLinkKey.accountFull.name] as bool? ?? false;
+
+  @override
+  int get recordsAwaitingSpace =>
+      _state[SettingsLinkKey.recordsAwaitingSpace.name] as int? ?? 0;
+
+  @override
+  int get recordsTooLarge =>
+      _state[SettingsLinkKey.recordsTooLarge.name] as int? ?? 0;
+
+  @override
+  DateTime? get lastSyncedAt =>
+      switch (_state[SettingsLinkKey.lastSyncedAt.name]) {
+        final int milliseconds => DateTime.fromMillisecondsSinceEpoch(
+          milliseconds,
+        ),
+        _ => null,
+      };
+
+  @override
+  SyncFailure? get lastFailure =>
+      switch (_state[SettingsLinkKey.failure.name]) {
+        final String name => SyncFailure.values.byName(name),
+        _ => null,
+      };
+
+  @override
+  Future<SyncStatus> signIn({
+    required String baseUrl,
+    required String username,
+    required String password,
+    required String encryptionPassphrase,
+  }) => _run(SyncOperation.enroll, SettingsLinkMethod.signInSync, {
+    SettingsLinkKey.baseUrl.name: baseUrl,
+    SettingsLinkKey.username.name: username,
+    SettingsLinkKey.password.name: password,
+    SettingsLinkKey.encryptionPassphrase.name: encryptionPassphrase,
+  });
+
+  @override
+  Future<SyncStatus> syncNow() =>
+      _run(SyncOperation.round, SettingsLinkMethod.syncNow, null);
+
+  Future<SyncStatus> _run(
+    SyncOperation operation,
+    SettingsLinkMethod method,
+    Object? argument,
+  ) async {
+    try {
+      return decodeSyncOutcome(await _call(method, argument));
+    } on Exception catch (error) {
+      return SyncStatus(
+        SyncPhase.failed,
+        operation: operation,
+        account: account,
+        failure: SyncFailure.other,
+        detail: '$error',
+      );
     }
   }
 }

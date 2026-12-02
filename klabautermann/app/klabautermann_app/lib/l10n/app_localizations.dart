@@ -6723,6 +6723,30 @@ abstract class AppLocalizations {
   /// **'Sign-out did not finish. This device is still signed in.'**
   String get settingsSyncSignOutFailed;
 
+  /// Button in Settings > Sync that runs one sync round, as Séance's Sync tab has.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get settingsSyncNow;
+
+  /// Status line in Settings > Sync while a sign-in or sync round runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get settingsSyncSyncing;
+
+  /// Status line in Settings > Sync after a sync succeeded today.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced at {time}.'**
+  String settingsSyncLastSyncedToday(String time);
+
+  /// Status line in Settings > Sync after a sync succeeded on an earlier day while the app kept running.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced on {date} at {time}.'**
+  String settingsSyncLastSyncedOn(String date, String time);
+
   /// Settings, Sync: warning over one quarantined host key, naming the host:port whose synced key differs from the trusted pin (03 §4.9).
   ///
   /// In en, this message translates to:

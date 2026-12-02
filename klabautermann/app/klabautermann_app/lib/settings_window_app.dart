@@ -101,6 +101,7 @@ class _SettingsWindowAppState extends State<SettingsWindowApp> {
                 safety: remote.safety,
                 appLock: remote.appLock,
                 syncSecrets: remote.syncSecrets,
+                syncSignIn: remote.syncSignIn,
                 updateChecks: remote.updateChecks,
                 pinPublication: remote.pinPublication,
                 pinConflicts: remote.pinConflicts,

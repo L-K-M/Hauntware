@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:ghost_keystore/app_lock.dart' show AppLockSettings;
+import 'package:ghost_ui/ghost_ui.dart' show FamilyHue, FamilyPalette;
 import 'package:ghost_update/ghost_update.dart';
 
 import '../controllers/account_size.dart';
@@ -17,7 +18,8 @@ import '../controllers/monitor_set.dart';
 import '../controllers/pin_publication_controller.dart';
 import '../controllers/recovery_controller.dart';
 import '../controllers/safety_controller.dart';
-import '../controllers/sync_controller.dart' show PinConflictsSettings;
+import '../controllers/sync_controller.dart'
+    show PinConflictsSettings, SyncSignInSettings;
 import '../controllers/sync_secrets_controller.dart';
 import '../controllers/sync_sign_out.dart' show SyncSignOutSettings;
 import '../controllers/threshold_controller.dart';
@@ -42,8 +44,9 @@ export 'settings/sync_settings.dart';
 /// Q6) and the about row (M16),
 /// Appearance, which already drives the app's appearance, Servers, which
 /// holds FL-21's monitor set (03 §4.3 step 4), Safety (M4 plan M4), and
-/// Sync, which holds the "sync passwords" switch (SYN-02) and CRED-05's
-/// Recovery section. A route on phones (and wherever the desktop window
+/// Sync, which holds the account's sign-in, Sync now and sign-out (03
+/// §4.3), the "sync passwords" switch (SYN-02) and CRED-05's Recovery
+/// section. A route on phones (and wherever the desktop window
 /// cannot open); on desktop the same page fills the settings window
 /// (`settings_window_app.dart`).
 class SettingsPage extends StatefulWidget {
@@ -64,6 +67,7 @@ class SettingsPage extends StatefulWidget {
     this.safety,
     this.appLock,
     this.syncSecrets,
+    this.syncSignIn,
     this.updateChecks,
     this.pinPublication,
     this.pinConflicts,
@@ -118,6 +122,11 @@ class SettingsPage extends StatefulWidget {
 
   /// Null in tests that leave it out, where the Sync tab is a placeholder.
   final SyncSecretsSettings? syncSecrets;
+
+  /// The sync account's sign-in, Sync now and latest outcome (03 §4.3) in
+  /// the Sync tab; null in tests that leave it out, where the tab offers
+  /// none of them.
+  final SyncSignInSettings? syncSignIn;
 
   /// The launch update check's opt-out (c3 §shells, D19/D23) in General;
   /// null in tests that leave it out, where General shows no switch.
@@ -193,17 +202,38 @@ class _SettingsPageState extends State<SettingsPage>
     SettingsTab.alerts => l10n.settingsTabAlerts,
   };
 
+  /// Séance's and Poltergeist's tab glyphs: the general tabs in the tab
+  /// bar's ink, the others in their family hue (D34), sync indigo and
+  /// alerts the attention yellow.
+  static Icon _icon(FamilyPalette palette, SettingsTab tab) => switch (tab) {
+    SettingsTab.general => const Icon(Icons.tune_outlined),
+    SettingsTab.appearance => const Icon(Icons.palette_outlined),
+    SettingsTab.sync => Icon(
+      Icons.cloud_sync,
+      color: palette.glyph(FamilyHue.indigo),
+    ),
+    SettingsTab.servers => const Icon(Icons.dns_outlined),
+    SettingsTab.safety => const Icon(Icons.shield_outlined),
+    SettingsTab.alerts => Icon(
+      Icons.notifications_outlined,
+      color: palette.glyph(FamilyHue.yellow),
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final palette = FamilyPalette.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.settingsTitle),
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: [
-            for (final tab in SettingsTab.values) Tab(text: _label(l10n, tab)),
+            for (final tab in SettingsTab.values)
+              Tab(icon: _icon(palette, tab), text: _label(l10n, tab)),
           ],
         ),
       ),
@@ -232,6 +262,7 @@ class _SettingsPageState extends State<SettingsPage>
               ),
               SettingsTab.sync when widget.syncSecrets != null => SyncTab(
                 syncSecrets: widget.syncSecrets!,
+                syncSignIn: widget.syncSignIn,
                 pinPublication: widget.pinPublication,
                 pinConflicts: widget.pinConflicts,
                 accountSize: widget.accountSize,

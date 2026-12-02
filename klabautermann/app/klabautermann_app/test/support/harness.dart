@@ -22,6 +22,7 @@ import 'package:klabautermann_app/controllers/prompt_controller.dart';
 import 'package:klabautermann_app/controllers/safety_controller.dart';
 import 'package:klabautermann_app/controllers/server_editor_controller.dart';
 import 'package:klabautermann_app/controllers/sync_controller.dart';
+import 'package:klabautermann_app/controllers/sync_secrets_controller.dart';
 import 'package:klabautermann_app/controllers/window_panes.dart';
 import 'package:klabautermann_app/l10n/app_localizations.dart';
 import 'package:klabautermann_app/services/hand_off.dart';
@@ -120,7 +121,8 @@ final class AppHarness {
 /// store, [instanceLockIssue] for an instance lock that could not be
 /// taken, and [toolbarBand] for the macOS integrated titlebar's band
 /// state. [syncAccount] is the sync account the engine started with and
-/// [syncStoreIssues] what it reported about its sync files. [coverage]
+/// [syncStoreIssues] what it reported about its sync files; [syncSecrets]
+/// gives Settings its Sync tab, a placeholder without it. [coverage]
 /// replaces a controller whose first-run card was
 /// already dismissed, so the card shows only in the tests that want it.
 /// [announcements] replaces an in-memory A11Y-15 switch that is on, and
@@ -157,6 +159,7 @@ Future<AppHarness> pumpApp(
   ImportStoreIssue? importStoreIssue,
   InstanceLockUnavailable? instanceLockIssue,
   SyncAccountInfo? syncAccount,
+  SyncSecretsController? syncSecrets,
   PinPublicationState? pinPublication,
   List<SyncStoreIssue> syncStoreIssues = const [],
   OpenSettingsWindow? openSettingsWindow,
@@ -267,6 +270,7 @@ Future<AppHarness> pumpApp(
       windowPanes: harness.windowPanes,
       undoHistory: harness.undoHistory,
       appLock: appLock,
+      syncSecrets: syncSecrets,
     ),
   );
   await tester.pumpAndSettle();

@@ -6372,6 +6372,38 @@
   "@settingsSyncSignOutFailed": {
     "description": "Toast when the engine did not sign out."
   },
+  "settingsSyncNow": "Sync now",
+  "@settingsSyncNow": {
+    "description": "Button in Settings > Sync that runs one sync round, as Séance's Sync tab has."
+  },
+  "settingsSyncSyncing": "Syncing…",
+  "@settingsSyncSyncing": {
+    "description": "Status line in Settings > Sync while a sign-in or sync round runs."
+  },
+  "settingsSyncLastSyncedToday": "Last synced at {time}.",
+  "@settingsSyncLastSyncedToday": {
+    "description": "Status line in Settings > Sync after a sync succeeded today.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:32"
+      }
+    }
+  },
+  "settingsSyncLastSyncedOn": "Last synced on {date} at {time}.",
+  "@settingsSyncLastSyncedOn": {
+    "description": "Status line in Settings > Sync after a sync succeeded on an earlier day while the app kept running.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Nov 30"
+      },
+      "time": {
+        "type": "String",
+        "example": "14:32"
+      }
+    }
+  },
   "settingsPinConflictWarning": "A synced host key for {locator} conflicts with the key this device trusts. This can mean a man-in-the-middle attack.",
   "@settingsPinConflictWarning": {
     "description": "Settings, Sync: warning over one quarantined host key, naming the host:port whose synced key differs from the trusted pin (03 §4.9).",

@@ -7,11 +7,14 @@ import '../l10n/app_localizations.dart';
 
 const double _dialogMaxWidth = 480;
 
-/// The sync control's action (the rail's chip, the phone's button): the
-/// sign-in when [SyncController.needsSignIn], otherwise one round, whose
-/// failure is told in a top toast. A round that succeeds shows itself in
-/// the fleet.
-Future<void> runSyncAction(BuildContext context, SyncController sync) async {
+/// The sync control's action (the rail's chip, the phone's button, and
+/// Settings > Sync's Sync now): the sign-in when
+/// [SyncSignInSettings.needsSignIn], otherwise one round, whose failure is
+/// told in a top toast. A round that succeeds shows itself in the fleet.
+Future<void> runSyncAction(
+  BuildContext context,
+  SyncSignInSettings sync,
+) async {
   if (sync.busy) return;
   if (sync.needsSignIn) return showSyncSignIn(context, sync);
 
@@ -59,7 +62,7 @@ String? syncHeldMessage(
 
 /// The sync control's tooltip, with what the latest round left on this
 /// device under it.
-String syncActionTooltip(AppLocalizations l10n, SyncController sync) {
+String syncActionTooltip(AppLocalizations l10n, SyncSignInSettings sync) {
   final action = switch (sync.account) {
     final account? when !sync.needsSignIn => l10n.syncNowTooltip(
       account.username,
@@ -77,13 +80,13 @@ String syncActionTooltip(AppLocalizations l10n, SyncController sync) {
 }
 
 /// Opens the sign-in of 03 §4.3 steps 1 and 2 over [context].
-Future<void> showSyncSignIn(BuildContext context, SyncController sync) =>
+Future<void> showSyncSignIn(BuildContext context, SyncSignInSettings sync) =>
     showDialog<void>(
       context: context,
       builder: (_) => Dialog(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _dialogMaxWidth),
-          child: SyncSignInDialog(sync: sync),
+          child: SyncSignInForm(sync: sync),
         ),
       ),
     );
@@ -123,20 +126,36 @@ String _issueMessage(AppLocalizations l10n, SyncEnrollmentIssue issue) =>
 
 enum _Step { account, confirm }
 
-/// The sign-in sheet (03 §4.3): step 1 explains where the list comes from
-/// and takes the Séance account, step 2 asks the fleet assertion and makes
-/// the disclosures before anything is sent. Nothing reaches the engine
-/// until the user confirms, so no record is pulled before the assertion.
-class SyncSignInDialog extends StatefulWidget {
-  const SyncSignInDialog({super.key, required this.sync});
+/// Where the sign-in shows.
+enum SyncSignInPresentation {
+  /// Its own dialog, behind the sync control: it closes with Cancel and
+  /// once the sign-in succeeds.
+  dialog,
 
-  final SyncController sync;
-
-  @override
-  State<SyncSignInDialog> createState() => _SyncSignInDialogState();
+  /// In place in Settings > Sync, under the section's own heading: nothing
+  /// to cancel, and nothing takes the focus as the tab opens.
+  inline,
 }
 
-class _SyncSignInDialogState extends State<SyncSignInDialog> {
+/// The sign-in (03 §4.3): step 1 explains where the list comes from and
+/// takes the Séance account, step 2 asks the fleet assertion and makes the
+/// disclosures before anything is sent. Nothing reaches the engine until
+/// the user confirms, so no record is pulled before the assertion.
+class SyncSignInForm extends StatefulWidget {
+  const SyncSignInForm({
+    super.key,
+    required this.sync,
+    this.presentation = SyncSignInPresentation.dialog,
+  });
+
+  final SyncSignInSettings sync;
+  final SyncSignInPresentation presentation;
+
+  @override
+  State<SyncSignInForm> createState() => _SyncSignInFormState();
+}
+
+class _SyncSignInFormState extends State<SyncSignInForm> {
   late final _baseUrl = TextEditingController(
     text: widget.sync.account?.baseUrl,
   );
@@ -215,7 +234,22 @@ class _SyncSignInDialogState extends State<SyncSignInDialog> {
       }
       if (!mounted) return;
     }
-    Navigator.of(context).pop();
+    switch (widget.presentation) {
+      case SyncSignInPresentation.dialog:
+        Navigator.of(context).pop();
+      case SyncSignInPresentation.inline:
+        // The section shows the account from now on. While it still asks
+        // for a sign-in (no record confirmed the passphrase), the form
+        // starts over with the address and account name kept.
+        setState(() {
+          _busy = false;
+          _step = _Step.account;
+          _fleetAsserted = false;
+          _pinsAsserted = false;
+          _password.clear();
+          _passphrase.clear();
+        });
+    }
     showTopToast(
       overlay,
       message: status.passphraseUnverified
@@ -234,68 +268,73 @@ class _SyncSignInDialogState extends State<SyncSignInDialog> {
     final theme = Theme.of(context);
     final error = _error;
     final account = _step == _Step.account;
+    final dialog = widget.presentation == SyncSignInPresentation.dialog;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              account ? l10n.syncSignInTitle : l10n.syncConfirmTitle,
-              style: theme.textTheme.titleLarge,
-            ),
+    final form = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            account ? l10n.syncSignInTitle : l10n.syncConfirmTitle,
+            style: dialog
+                ? theme.textTheme.titleLarge
+                : theme.textTheme.titleSmall,
           ),
+        ),
+        const SizedBox(height: 12),
+        if (account) ..._accountStep(l10n) else ..._confirmStep(l10n),
+        if (error != null) ...[
           const SizedBox(height: 12),
-          if (account) ..._accountStep(l10n) else ..._confirmStep(l10n),
-          if (error != null) ...[
-            const SizedBox(height: 12),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                error,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
               ),
             ),
-          ],
-          const SizedBox(height: 20),
-          OverflowBar(
-            alignment: MainAxisAlignment.end,
-            spacing: 8,
-            children: [
-              if (account)
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(material.cancelButtonLabel),
-                )
-              else
-                TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() {
-                          _step = _Step.account;
-                          _error = null;
-                        }),
-                  child: Text(material.backButtonTooltip),
-                ),
-              if (account)
-                FilledButton(
-                  onPressed: _continue,
-                  child: Text(material.continueButtonLabel),
-                )
-              else
-                FilledButton(
-                  onPressed: _fleetAsserted && !_busy ? _signIn : null,
-                  child: Text(l10n.syncSignInAction),
-                ),
-            ],
           ),
         ],
-      ),
+        const SizedBox(height: 20),
+        OverflowBar(
+          alignment: MainAxisAlignment.end,
+          spacing: 8,
+          children: [
+            if (account && dialog)
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(material.cancelButtonLabel),
+              )
+            else if (!account)
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _step = _Step.account;
+                        _error = null;
+                      }),
+                child: Text(material.backButtonTooltip),
+              ),
+            if (account)
+              FilledButton(
+                onPressed: _continue,
+                child: Text(material.continueButtonLabel),
+              )
+            else
+              FilledButton(
+                onPressed: _fleetAsserted && !_busy ? _signIn : null,
+                child: Text(l10n.syncSignInAction),
+              ),
+          ],
+        ),
+      ],
+    );
+    if (!dialog) return form;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: form,
     );
   }
 
@@ -304,7 +343,8 @@ class _SyncSignInDialogState extends State<SyncSignInDialog> {
     const SizedBox(height: 16),
     TextField(
       controller: _baseUrl,
-      autofocus: true,
+      // Not inline: opening Settings > Sync should not raise a keyboard.
+      autofocus: widget.presentation == SyncSignInPresentation.dialog,
       keyboardType: TextInputType.url,
       autocorrect: false,
       decoration: InputDecoration(labelText: l10n.syncServerAddress),

@@ -50,16 +50,23 @@ import 'package:planchette_editor/planchette_editor.dart'
     show EditorLigatures, EditorTextSize;
 import 'package:klabautermann_core/klabautermann_core.dart'
     show
+        EnrollSync,
         MonitorEligibility,
+        RunSyncRound,
         SafetyPolicy,
         SecretsRestoreSummary,
         ServerSafety,
+        SyncFailure,
+        SyncOperation,
+        SyncPhase,
         SyncPinConflict,
+        SyncStatus,
         VaultRecoveryFailure,
         VaultRestorePolicy;
 
 import 'support/fake_engine.dart';
 import 'support/harness.dart';
+import 'support/sync_sign_in.dart' show testSyncAccount;
 
 const _pinConflict = SyncPinConflict(
   locator: 'alpha.example.com:22',
@@ -369,6 +376,29 @@ void main() {
       syncSecrets: newSyncSecrets(),
       appLock: appLock,
       recovery: recovery,
+      control: _control,
+      link: _appLink,
+      requestAppExit: () async => AppExitResponse.exit,
+    );
+    addTearDown(host.dispose);
+    return host;
+  }
+
+  /// A host carrying the sync account's sign-in, for the Sync tab's
+  /// account tests.
+  SettingsWindowHost newSyncSignInHost(
+    AppearanceSettings appearance,
+    SyncSignInSettings syncSignIn,
+  ) {
+    final host = SettingsWindowHost(
+      appearance: appearance,
+      announcements: AnnouncementController(),
+      deviceName: newDeviceName(),
+      appVersion: _appVersion,
+      monitorSet: newFleet().monitorSettings,
+      safety: newSafety(),
+      syncSecrets: newSyncSecrets(),
+      syncSignIn: syncSignIn,
       control: _control,
       link: _appLink,
       requestAppExit: () async => AppExitResponse.exit,
@@ -1381,7 +1411,17 @@ void main() {
         of: find.widgetWithText(ListTile, 'bravo'),
         matching: find.byType(DropdownButton<CadenceCap?>),
       );
-      await tester.ensureVisible(bravoCap);
+      // Below the fold under the tab bar's icons: built once scrolled to.
+      await tester.scrollUntilVisible(
+        bravoCap,
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byType(ServersTab),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(remote.cadenceCaps?.value, isEmpty);
 
@@ -1665,6 +1705,100 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the Sync tab signs in and syncs through the link, and no '
+        'password crosses in a snapshot (03 §4.3)', (tester) async {
+      final engine = FakeEngineClient();
+      final sync = SyncController(engine);
+      addTearDown(sync.dispose);
+      host.dispose();
+      await tester.runAsync(() async {
+        host = newSyncSignInHost(appearance, sync);
+      });
+      final remote = await pumpWindow(tester, SettingsTab.sync);
+      expect(remote.syncSignIn, isNotNull);
+      expect(remote.syncSignIn!.needsSignIn, isTrue);
+
+      Future<void> enter(String field, String text) async {
+        final finder = find.widgetWithText(TextField, field);
+        await tester.ensureVisible(finder);
+        await tester.enterText(finder, text);
+      }
+
+      await enter('Server address', testSyncAccount.baseUrl);
+      await enter('Account name', testSyncAccount.username);
+      await enter('Password', 'pw-secret');
+      await enter('Encryption passphrase', 'pp-secret');
+      await tester.ensureVisible(find.text('Continue'));
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      final signIn = find.widgetWithText(FilledButton, 'Sign in');
+      await tester.ensureVisible(signIn);
+      await tester.tap(signIn);
+      await tester.runAsync(pumpEventQueue);
+
+      final request = engine.sentOfType<EnrollSync>().single as EnrollSync;
+      expect(
+        (
+          request.baseUrl,
+          request.username,
+          request.password,
+          request.encryptionPassphrase,
+        ),
+        (
+          testSyncAccount.baseUrl,
+          testSyncAccount.username,
+          'pw-secret',
+          'pp-secret',
+        ),
+      );
+      engine.emit(
+        const SyncStatus(
+          SyncPhase.succeeded,
+          operation: SyncOperation.enroll,
+          account: testSyncAccount,
+        ).answering(request.requestId),
+      );
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      expect(remote.syncSignIn!.account, testSyncAccount);
+      expect(
+        find.text('Signed in as ops on https://sync.example.com'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Last synced at'), findsOneWidget);
+      final snapshot = jsonEncode(remote.lastSnapshot);
+      expect(snapshot, isNot(contains('pw-secret')));
+      expect(snapshot, isNot(contains('pp-secret')));
+
+      await tester.tap(find.text('Sync now'));
+      await tester.runAsync(pumpEventQueue);
+      final round = engine.sentOfType<RunSyncRound>().single as RunSyncRound;
+      engine.emit(
+        const SyncStatus(
+          SyncPhase.failed,
+          operation: SyncOperation.round,
+          account: testSyncAccount,
+          failure: SyncFailure.unreachable,
+        ).answering(round.requestId),
+      );
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+
+      // The status line, and the toast the sync control shows.
+      expect(
+        find.text(
+          'The sync server could not be reached. Check the address and '
+          'your connection.',
+        ),
+        findsNWidgets(2),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 10));
     });
 
     testWidgets('the Sync tab offers a recovery code over the link', (

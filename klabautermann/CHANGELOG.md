@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Settings > Sync signs in to the sync account in place, as Séance's
+  and Poltergeist's Sync tabs do: the server address, account name,
+  password and encryption passphrase, then the same confirmation as the
+  sync button's sign-in. Once signed in, the tab shows the account, how
+  the latest sync went ("Last synced at 14:32", or why it failed), Sync
+  now and Sign out, and offers the sign-in again when the account asks
+  for it. This works in the desktop Settings window too. The Settings
+  tabs carry icons, as in Séance and Poltergeist.
 - Settings > Sync can sign this device out of the sync account. It asks
   first and says how many connections it closes, then forgets the
   sign-in and removes the servers that came from the account, with
