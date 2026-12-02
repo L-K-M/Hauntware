@@ -9,6 +9,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Settings and window state files use the shared atomic writer and
   write through symbolic links.
 
+### Changed
+- On Android, Back with nothing unsaved leaves the app the system's way,
+  with its animation, as Séance, Poltergeist and Klabautermann do. With
+  unsaved documents it still keeps them for the next launch (or asks to
+  save them when Keep unsaved changes when quitting is off) before
+  leaving. Returning to an app Android kept in the background, after
+  Back or File › Quit, no longer leaves its editors read-only.
+
 ### Added
 - On Android, the app bar has a Settings gear beside Commands, as
   Séance's, Poltergeist's and Klabautermann's phone bars do. Settings
