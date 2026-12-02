@@ -61,7 +61,10 @@ final class AppDocumentDialogs implements DocumentDialogs {
     if (selected.length != 1) {
       throw FormatException(strings.pickerOneKeyFile);
     }
-    return (await LocalDocumentStore().load(selected.single)).text;
+    // On Android the picked file is a provider identity, readable only
+    // through the provider.
+    final DocumentStore store = android ?? LocalDocumentStore();
+    return (await store.load(selected.single)).text;
   }
 
   @override

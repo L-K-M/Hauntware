@@ -45,8 +45,9 @@ desktop platform under `dist/`. Add `--install` to install on macOS or Linux;
 the Windows build is portable. `--install` also builds the Android APK where an
 Android SDK is found and installs it on the connected device.
 
-The standalone app targets Android, macOS, Linux, and Windows. Desktop server
-workspaces use an optional existing sync account. It has no telemetry. Once per
+The standalone app targets Android, macOS, Linux, and Windows. Server
+workspaces, on the desktop and on Android, use an optional existing sync
+account. It has no telemetry. Once per
 launch it asks GitHub whether a newer release exists, as the sibling apps do,
 and shows a banner when one does; nothing is downloaded until you choose to
 update, and Settings › About › Check for updates turns the check off.
@@ -56,6 +57,9 @@ update, and Settings › About › Check for updates turns the check off.
 Install `planchette-android.apk` from a suite release. Open and Save As use
 Android's system document picker, including its local and cloud providers.
 The Commands button opens the same command palette as the desktop app.
+Open Server… lists the servers of your Séance sync account, as Séance,
+Poltergeist and Klabautermann do on Android, and edits their files over SSH;
+Open Folder stays a desktop command.
 Back checks unsaved documents; removing the task or OS process termination
 does not restore unsaved buffers.
 

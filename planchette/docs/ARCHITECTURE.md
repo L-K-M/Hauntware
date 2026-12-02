@@ -230,3 +230,7 @@ identities onto the existing `DocumentStore` boundary; private staging reuses
 the core's encoding, BOM, line-ending and size rules. The native provider adapter
 checks digests before writes and verifies read-back, retaining the original
 in private recovery storage until success. Provider writes are not atomic.
+Android also opens server workspaces as the desktop does: its workspace's
+store is `AndroidWorkspaceDocuments`, which sends a managed copy under the
+private `workspaces/checkouts` folder to the filesystem store and every
+provider identity to `AndroidDocuments`.

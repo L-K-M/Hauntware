@@ -154,7 +154,12 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
   'lib/services/template_strings.dart': {"'en'"},
   // Folder names under the app's support directory.
   'lib/main.dart': {"'session'", "'workspaces'", "'catalog'"},
-  'lib/android_app.dart': {"'session'"},
+  'lib/android_app.dart': {
+    "'session'",
+    "'workspaces'",
+    "'checkouts'",
+    "'catalog'",
+  },
   // Focus scope and navigator debug labels.
   'lib/services/document_windows.dart': {
     r"'window $serial navigator'",
