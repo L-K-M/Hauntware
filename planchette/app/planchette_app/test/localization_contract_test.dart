@@ -194,6 +194,7 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
     // Widget keys.
     "'settings.licenses'",
     "'settings.font'",
+    "'settings.checkForUpdates'",
     // An empty family stands for the default font.
     "''",
     // A slider's value as a number.
@@ -214,6 +215,8 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
     "'folder-browser'",
     "'workspace-divider'",
   },
+  // The update banner's widget key.
+  'lib/widgets/update_banner.dart': {"'update-banner'"},
   'lib/widgets/tab_strip.dart': {
     // Widget keys.
     r"'tab-${tab.id}'",
