@@ -176,7 +176,7 @@ class _PhoneShellState extends State<PhoneShell> {
     final departed = _departed;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.fleetTitle),
+        title: Text(l10n.appName),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

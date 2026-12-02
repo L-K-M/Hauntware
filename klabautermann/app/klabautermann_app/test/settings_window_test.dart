@@ -1001,6 +1001,9 @@ void main() {
             )
             .first,
       );
+      // Wholly in view: a row only partly scrolled in takes no tap.
+      await tester.ensureVisible(windowSwitch());
+      await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(windowSwitch()).value, isTrue);
 
       await tester.tap(windowSwitch());
@@ -1101,6 +1104,19 @@ void main() {
         await pumpEventQueue();
       });
       await tester.pumpAndSettle();
+      expect(remote.logDisplay?.value, LogDisplay(textSize: 11));
+      // Back up to the text size, which the wrap switch's reveal may have
+      // scrolled away.
+      await tester.scrollUntilVisible(
+        inWindow(find.text('11 px')),
+        -200,
+        scrollable: inWindow(
+          find.descendant(
+            of: find.byType(GeneralTab),
+            matching: find.byType(Scrollable),
+          ),
+        ).first,
+      );
       expect(inWindow(find.text('11 px')), findsOneWidget);
     });
 
@@ -1516,14 +1532,14 @@ void main() {
       );
     });
 
-    testWidgets('the Safety tab\'s app lock switch asks for device '
+    testWidgets('the General tab\'s app lock switch asks for device '
         'authentication in the app and says when it did not change '
         '(SAF-20)', (tester) async {
-      // Tall enough for the whole Safety tab, the app lock at its end.
+      // Tall enough for the whole General tab, the app lock before About.
       tester.view.physicalSize = const Size(1000, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final remote = await pumpWindow(tester, SettingsTab.safety);
+      final remote = await pumpWindow(tester, SettingsTab.general);
       SwitchListTile lockSwitch() => tester.widget<SwitchListTile>(
         find.ancestor(
           of: find.text('Require device authentication'),

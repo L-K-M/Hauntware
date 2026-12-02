@@ -4,7 +4,10 @@
   "@appTitle": {
     "description": "The app's title, with the preview label until v1 (04 §12.3): the task switcher, the About dialog and the about row on the General settings tab. Klabautermann is the display name, an identity: never translated."
   },
-  "fleetTitle": "Fleet",
+  "appName": "Klabautermann",
+  "@appName": {
+    "description": "The product name alone, an identity, never translated: the phone's home title, as Séance's, Poltergeist's and Planchette's phone bars carry theirs. The preview label stays in appTitle."
+  },
   "fleetSectionServers": "Servers",
   "fleetSectionPinned": "Pinned",
   "@fleetSectionPinned": {
