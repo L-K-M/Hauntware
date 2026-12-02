@@ -28,6 +28,7 @@ import 'package:poltergeist_app/ui/settings/editor_text_size_settings.dart';
 import 'package:poltergeist_app/ui/settings/general_settings.dart';
 import 'package:poltergeist_app/ui/settings/preview_settings.dart';
 import 'package:poltergeist_app/ui/settings/recovery_settings.dart';
+import 'package:poltergeist_app/ui/settings/settings_screen.dart';
 import 'package:poltergeist_core/poltergeist_core.dart' show DirectoryGrouping;
 
 import '../../support/fake_backup_settings.dart';
@@ -475,7 +476,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(app(), isNot(same(before)));
     expect(app().theme?.colorScheme.surface, ThemePresets.paper.surface);
-    final screen = tester.element(find.byType(SettingsWindowScreen));
+    final screen = tester.element(find.byType(SettingsScreen));
     expect(Theme.of(screen).colorScheme.surface, ThemePresets.paper.surface);
   });
 

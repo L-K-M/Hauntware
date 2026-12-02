@@ -95,6 +95,12 @@ class RemoteSettings extends GhostSettingsWindowClient<SettingsWindowTab> {
   late final RemoteAppLock appLock = RemoteAppLock._(
     (enabled) => _link.call(SettingsLinkMethod.setAppLock, enabled),
   );
+
+  /// Whether the app has an app lock to set: [appLock] always exists, to
+  /// cover the window while the app is locked, but General shows its
+  /// switch only when the app offers one.
+  bool get offersAppLock => _offersAppLock;
+  bool _offersAppLock = false;
   SyncAccountGate _gate = const SyncAccountGate.production();
 
   /// The General rows, or null when the app has none.
@@ -240,9 +246,10 @@ class RemoteSettings extends GhostSettingsWindowClient<SettingsWindowTab> {
       _doubleClickAction._apply(DoubleClickAction.values.byName(action));
     }
 
-    appLock._apply(
-      snapshot[SettingsLinkKey.appLock.name] as Map<Object?, Object?>?,
-    );
+    final appLockJson =
+        snapshot[SettingsLinkKey.appLock.name] as Map<Object?, Object?>?;
+    _offersAppLock = appLockJson != null;
+    appLock._apply(appLockJson);
 
     final gate = (snapshot[SettingsLinkKey.gate.name]! as Map)
         .cast<String, Object?>();

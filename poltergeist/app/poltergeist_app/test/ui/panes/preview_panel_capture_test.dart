@@ -29,10 +29,11 @@ import 'package:poltergeist_app/l10n/app_localizations.dart';
 import 'package:poltergeist_app/services/editor_registry_controller.dart';
 import 'package:poltergeist_app/services/preview_session.dart';
 import 'package:poltergeist_app/services/settings_store.dart';
+import 'package:poltergeist_app/services/settings_window/settings_window_link.dart';
 import 'package:poltergeist_app/theme/app_theme.dart';
-import 'package:poltergeist_app/ui/settings/editor_settings.dart';
 import 'package:poltergeist_app/ui/preview_panel.dart';
 import 'package:poltergeist_app/ui/settings/preview_settings.dart';
+import 'package:poltergeist_app/ui/settings/settings_screen.dart';
 
 import '../../support/preview_harness.dart';
 
@@ -360,12 +361,11 @@ void main() {
     outDir = Directory(_captureDir);
     if (captureEnabled) outDir.createSync(recursive: true);
 
-    // 10 — the §8 "Preview & downloads" section through the real
-    // Editing-settings dialog: the route's entrance transition re-lays
-    // out its paragraphs, which is what lands the registered faces —
-    // a cold static mount of the section keeps the test-font boxes.
-    // The boundary wraps the whole app so the dialog's overlay is
-    // inside it.
+    // 10 — the §8 "Preview & downloads" section on the real Settings
+    // route's Editing tab: the route's entrance transition re-lays out
+    // its paragraphs, which is what lands the registered faces — a cold
+    // static mount of the section keeps the test-font boxes. The
+    // boundary wraps the whole app so the route's overlay is inside it.
     late EditorRegistryController registry;
     await tester.runAsync(() async {
       registry = EditorRegistryController(
@@ -384,16 +384,19 @@ void main() {
       find.byKey(const ValueKey('capture.preview.shell')),
     );
     unawaited(
-      showEditorsSettingsDialog(
+      openSettings(
         tester.element(find.byType(Scaffold)),
-        controller: registry,
-        previewSettings: PreviewDownloadsSettings(
-          available: true,
-          capacityBytes: 512 << 20,
-          thresholdBytes: 100 << 20,
-          onCapacityChanged: (_) async {},
-          onThresholdChanged: (_) async {},
-          onClearCache: () async => 0,
+        tab: SettingsWindowTab.editing,
+        sections: () => SettingsSections(
+          editors: registry,
+          previewDownloads: PreviewDownloadsSettings(
+            available: true,
+            capacityBytes: 512 << 20,
+            thresholdBytes: 100 << 20,
+            onCapacityChanged: (_) async {},
+            onThresholdChanged: (_) async {},
+            onClearCache: () async => 0,
+          ),
         ),
       ),
     );

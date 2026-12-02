@@ -22,9 +22,10 @@ import 'package:poltergeist_app/l10n/app_localizations.dart';
 import 'package:poltergeist_app/services/editor_registry_controller.dart';
 import 'package:poltergeist_app/services/registered_command.dart';
 import 'package:poltergeist_app/services/settings_store.dart';
+import 'package:poltergeist_app/services/settings_window/settings_window_link.dart';
 import 'package:poltergeist_app/theme/app_theme.dart';
 import 'package:poltergeist_app/ui/panes/open_with_commands.dart';
-import 'package:poltergeist_app/ui/settings/editor_settings.dart';
+import 'package:poltergeist_app/ui/settings/settings_screen.dart';
 
 import '../../support/shell_menus.dart';
 import 'built_in_editor_checkout_test.dart';
@@ -236,18 +237,21 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      // §8's bounded mount — the Configure Editors… destination.
+      // §8's Editing tab — the Configure Editors… destination.
       unawaited(
-        showEditorsSettingsDialog(
+        openSettings(
           shellContext(),
-          controller: registry,
-          opener: seams.opener,
+          tab: SettingsWindowTab.editing,
+          sections: () => SettingsSections(
+            editors: registry,
+            pickEditor: seams.opener.pickEditor,
+          ),
         ),
       );
       await ext.pollUntil(
         tester,
         () => find
-            .byKey(const ValueKey('editors.settings.dialog'))
+            .byKey(const PageStorageKey(SettingsWindowTab.editing))
             .evaluate()
             .isNotEmpty,
       );
@@ -256,7 +260,7 @@ void main() {
       expect(find.text(l10n.editorAddLabel), findsOneWidget);
       await settleDialog();
       await capture('editors-settings');
-      await tester.tap(find.byKey(const ValueKey('editors.settings.close')));
+      await tester.tap(find.byType(BackButton));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 

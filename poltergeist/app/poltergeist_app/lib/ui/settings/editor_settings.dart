@@ -1,8 +1,6 @@
-// The Settings → Editing surface's bounded mount (06 §8): the
-// `Open With ▸ Configure Editors…` deep-link destination when there is no
-// Settings window — the Double-click action row, the two registry-backed
-// sections (Default editor, External editors) and Preview & downloads in
-// a dialog, mounted exactly like the Backup section's bounded dialog.
+// Settings → Editing's registry-backed sections (06 §8): Default editor
+// and External editors, between the Double-click action row and Preview &
+// downloads. `Open With ▸ Configure Editors…` opens Settings on this tab.
 import 'package:flutter/material.dart';
 import 'package:ghost_editors/ghost_editors.dart'
     show GhostEditorsSettingsSection, GhostEditorsStrings;
@@ -12,57 +10,6 @@ import '../../services/application_error_reporter.dart';
 import '../../services/settings_models.dart';
 import '../../services/external_file_opener.dart';
 import '../top_toast.dart';
-import 'double_click_action_settings.dart';
-import 'preview_settings.dart';
-
-/// The `open-with-external` Configure Editors… destination (06 §4.1's
-/// menu tail): the Editing sections that already have a backing store.
-/// [doubleClickAction] mounts the Opening files row and [previewSettings]
-/// the §8 "Preview & downloads" rows when wired — null leaves a section
-/// absent rather than rendered-dead.
-Future<void> showEditorsSettingsDialog(
-  BuildContext context, {
-  required EditorRegistryModel controller,
-  ExternalFileOpener opener = const ExternalFileOpener(),
-  DoubleClickActionModel? doubleClickAction,
-  PreviewDownloadsSettings? previewSettings,
-}) => showDialog<void>(
-  context: context,
-  builder: (dialogContext) {
-    final l10n = AppLocalizations.of(dialogContext);
-    return AlertDialog(
-      key: const ValueKey('editors.settings.dialog'),
-      title: Text(l10n.settingsTitle),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (doubleClickAction != null) ...[
-                DoubleClickActionSection(model: doubleClickAction),
-                const SizedBox(height: 20),
-              ],
-              EditorsSettingsSection(controller: controller, opener: opener),
-              if (previewSettings != null) ...[
-                const SizedBox(height: 20),
-                PreviewDownloadsSection(settings: previewSettings),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          key: const ValueKey('editors.settings.close'),
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text(l10n.editorSettingsClose),
-        ),
-      ],
-    );
-  },
-);
 
 /// The §8 registry-backed sections, shared with Séance through
 /// ghost_editors: the Default-editor dropdown, the External-editors list

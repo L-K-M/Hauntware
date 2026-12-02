@@ -6,11 +6,9 @@ import '../../services/editor_registry_controller.dart';
 import '../../services/external_file_opener.dart';
 import '../../services/pane_controller.dart';
 import '../../services/registered_command.dart';
-import '../../services/settings_models.dart';
 import '../../services/settings_window/settings_window_link.dart';
 import '../../services/workspace_controller.dart';
-import '../settings/editor_settings.dart';
-import '../settings/preview_settings.dart';
+import '../settings/settings_screen.dart';
 
 /// The parameterized open-with command (02 §8.1's `file.openWith`
 /// shape; the task-brief id is `open-with-external`). Its File-menu
@@ -47,18 +45,10 @@ RegisteredCommand buildOpenWithCommand({
   )
   pickAndOpen,
 
-  /// The §8 "Preview & downloads" rows behind `Configure Editors…` —
-  /// a lookup (not a snapshot) so the dialog reads the live cap and
-  /// threshold at open. Null mounts the dialog without the section.
-  PreviewDownloadsSettings? Function()? previewSettings,
-
-  /// The §8 Opening files row behind `Configure Editors…`; null mounts
-  /// the dialog without it.
-  DoubleClickActionModel? doubleClickAction,
-
-  /// On desktop, `Configure Editors…` opens the Settings window on Editing;
-  /// the dialog remains for a runner without one.
-  OpenSettingsWindow? openSettingsWindow,
+  /// Opens Settings on a tab: `Configure Editors…` opens it on Editing,
+  /// in the Settings window on desktop and the Settings route elsewhere.
+  /// Null disables the row, which then has nowhere to go.
+  OpenSettings? openSettings,
 }) {
   // The cursor's file/symlink row is the target — the same enablement
   // gate as file.editBuiltIn (directories never open with an editor).
@@ -131,30 +121,19 @@ RegisteredCommand buildOpenWithCommand({
           await pickAndOpen(context, resolved.pane, resolved.entry);
         },
       ),
-      // §4.1's menu tail: `Configure Editors…` deep-links to the §8
-      // Editing sections' bounded mount. Disabled without a registry —
-      // a settings-less boot has nothing to configure.
+      // §4.1's menu tail: `Configure Editors…` deep-links to Settings'
+      // Editing tab. Disabled without a registry — a settings-less boot
+      // has nothing to configure.
       RegisteredCommand(
         id: '$kOpenWithExternalCommandId:configure',
         scope: CommandScope.selection,
         label: (l10n) => l10n.openWithConfigureLabel,
-        enabled: () => registry != null,
+        enabled: () => registry != null && openSettings != null,
         disabledReason: (l10n) => l10n.commandDisabledNoEditors,
         run: (context) async {
-          final controller = registry;
-          if (controller == null) return;
-          if (await openSettingsWindow?.call(SettingsWindowTab.editing) ??
-              false) {
-            return;
-          }
-          if (!context.mounted) return;
-          await showEditorsSettingsDialog(
-            context,
-            controller: controller,
-            opener: externalOpener,
-            doubleClickAction: doubleClickAction,
-            previewSettings: previewSettings?.call(),
-          );
+          final open = openSettings;
+          if (registry == null || open == null) return;
+          await open(context, SettingsWindowTab.editing);
         },
       ),
     ];

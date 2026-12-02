@@ -124,6 +124,7 @@ import 'settings/app_settings_command.dart';
 import 'settings/backup_settings_command.dart';
 import 'settings/general_settings.dart';
 import 'settings/preview_settings.dart';
+import 'settings/settings_screen.dart';
 import 'server_appearance.dart';
 import 'server_editor.dart';
 import 'server_label_scope.dart';
@@ -1794,8 +1795,33 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     changes: [?widget.updateCheck],
   );
 
-  /// Opens the Settings window on [tab], when there is one to open.
-  OpenSettingsWindow? get _openSettingsWindow => widget.settingsWindow?.open;
+  /// The Settings sections over this shell's models: what the Settings
+  /// route shows where there is no Settings window.
+  SettingsSections _settingsSections() => SettingsSections(
+    general: widget.updateCheck == null ? null : _generalSettings(),
+    appLock: widget.appLock,
+    directoryGrouping: widget.directoryGrouping,
+    appearance: widget.appearance,
+    editorTextSize: widget.editorTextSize,
+    editorFont: widget.editorFont,
+    doubleClickAction: widget.doubleClickAction,
+    editors: widget.editorRegistry,
+    pickEditor: widget.externalOpener.pickEditor,
+    previewDownloads: _previewDownloadsSettings(),
+    backup: widget.bookmarkBackup,
+    recovery: widget.recovery,
+  );
+
+  /// Opens Settings on [tab]: the Settings window when there is one to
+  /// open, otherwise the Settings route.
+  Future<void> _openSettings(BuildContext context, SettingsWindowTab tab) =>
+      openSettings(
+        context,
+        tab: tab,
+        sections: _settingsSections,
+        changes: widget.updateCheck,
+        openWindow: widget.settingsWindow?.open,
+      );
 
   /// The Settings → General rows behind `app.settings` — a lookup (not
   /// a snapshot) so the dialog reads the live toggle at open. The sink
@@ -1852,28 +1878,15 @@ class _WorkspaceShellState extends State<WorkspaceShell>
       ?thirdPartyImportCommand,
       if (widget.bookmarkBackup != null)
         buildOpenSettingsBackupCommand(
-          service: widget.bookmarkBackup!,
-          recovery: widget.recovery,
+          open: _openSettings,
           enabled: () => !_commandSessionActive,
-          openWindow: _openSettingsWindow,
         ),
-      // 02 §9's `app.settings` row registers while it has a section to
-      // show: D19's update-check opt-out (General's only row today) or
-      // the device's theme (Appearance). A seam-less boot has neither.
-      if (widget.updateCheck != null ||
-          widget.appLock != null ||
-          widget.directoryGrouping != null ||
-          widget.appearance != null ||
-          widget.editorTextSize != null)
+      // 02 §9's `app.settings` row registers while Settings has a tab to
+      // show. A seam-less boot has none.
+      if (_settingsSections().tabs.isNotEmpty)
         buildAppSettingsCommand(
-          settings: widget.updateCheck == null ? null : _generalSettings,
-          appLock: widget.appLock,
-          directoryGrouping: widget.directoryGrouping,
-          appearance: widget.appearance,
-          editorTextSize: widget.editorTextSize,
-          editorFont: widget.editorFont,
+          open: _openSettings,
           enabled: () => !_commandSessionActive,
-          openWindow: _openSettingsWindow,
         ),
       // 10 §8's platform rows: Check for Updates… in the macOS app menu,
       // Quit in the Linux/Windows File menu (macOS has AppKit's own).
@@ -1990,9 +2003,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           openWith: (pane, entry, editorId) =>
               _openWithExternal(pane, entry, editorId),
           pickAndOpen: _pickAndOpenExternal,
-          previewSettings: _previewDownloadsSettings,
-          doubleClickAction: widget.doubleClickAction,
-          openSettingsWindow: _openSettingsWindow,
+          openSettings: _openSettings,
         ),
       // 05 §9's sync commands register only while every seam they
       // need exists (environment for sessions, task registry for run

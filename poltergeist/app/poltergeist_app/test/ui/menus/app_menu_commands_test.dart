@@ -13,7 +13,6 @@ import 'package:ghost_update/ghost_update.dart';
 import 'package:poltergeist_app/ui/menus/app_menu_commands.dart';
 import 'package:poltergeist_app/ui/menus/app_menus.dart';
 import 'package:poltergeist_app/ui/settings/app_settings_command.dart';
-import 'package:poltergeist_app/ui/settings/general_settings.dart';
 import 'package:poltergeist_core/poltergeist_core.dart';
 
 /// 10 §8's two platform rows: "Check for Updates…" in the macOS
@@ -39,13 +38,8 @@ void main() {
         ),
       );
 
-  RegisteredCommand settings() => buildAppSettingsCommand(
-    settings: () => GeneralSettings(
-      checkForUpdates: true,
-      onCheckForUpdatesChanged: (_) async {},
-    ),
-    enabled: () => true,
-  );
+  RegisteredCommand settings() =>
+      buildAppSettingsCommand(open: (_, _) async {}, enabled: () => true);
 
   List<String> ids(GhostMenu menu) => [
     for (final group in menu.groups)

@@ -409,11 +409,9 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
   },
   // The save dialog's name-field widget key — plumbing, not copy.
   'lib/ui/workspace/save_workspace_dialog.dart': {"'workspaceSave.name'"},
-  // The General dialog's keys/toggle key and the licenses row's key —
-  // plumbing for tests, never rendered.
+  // The update check's toggle key and the licenses row's key — plumbing
+  // for tests, never rendered.
   'lib/ui/settings/general_settings.dart': {
-    "'general.settings.dialog'",
-    "'general.settings.close'",
     "'updates.checkEnabled'",
     "'settings.licenses'",
   },
@@ -435,11 +433,7 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
     "'editing.doubleClickAction'",
   },
   // The Settings command id (D21 plumbing) — registered, never rendered.
-  // Its construction assert is a programmer diagnostic.
-  'lib/ui/settings/app_settings_command.dart': {
-    "'app.settings'",
-    "'Settings needs a section to show.'",
-  },
+  'lib/ui/settings/app_settings_command.dart': {"'app.settings'"},
   // The brand preset's and the initial preset's stored names: English
   // and the same as Séance's, so a pasted preset keeps its name in either
   // app. Shown through ARB (themePreset*), never as these literals.
@@ -1894,11 +1888,6 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
     r"'backup.switch.adoptFleet.${conflict.locator}'",
     r"'backup.switch.keepLocal.${conflict.locator}'",
   },
-  // The section dialog's widget keys — plumbing only.
-  'lib/ui/settings/backup_settings.dart': {
-    "'backup.settings.dialog'",
-    "'backup.settings.close'",
-  },
   // CRED-05's Recovery section: the restore summary's list join;
   // plumbing, never rendered copy. Its widget keys are ghost_ui's.
   'lib/ui/settings/recovery_settings.dart': {"', '"},
@@ -1909,12 +1898,6 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
   },
   // The registered command id (D21 plumbing).
   'lib/ui/settings/backup_settings_command.dart': {"'open-settings-backup'"},
-  // The Editing sections' bounded mount (06 §8): its dialog's widget
-  // keys; the sections themselves are ghost_editors'.
-  'lib/ui/settings/editor_settings.dart': {
-    "'editors.settings.dialog'",
-    "'editors.settings.close'",
-  },
   // The external-editor service's Poltergeist side: the registry scheme's
   // id namespace and the `poltergeist/files` channel name — machine data,
   // never authored UI copy (the registry and launcher are ghost_editors').
