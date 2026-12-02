@@ -52,9 +52,12 @@ workspaces use an optional existing sync account. It has no telemetry or updater
 
 Install `planchette-android.apk` from a suite release. Open and Save As use
 Android's system document picker, including its local and cloud providers.
-The Commands button opens the same command palette as the desktop app.
-Back checks unsaved documents; removing the task or OS process termination
-does not restore unsaved buffers.
+The Commands button opens the same command palette as the desktop app, and
+the gear opens Settings. With nothing unsaved, Back leaves the app as other
+Android apps do. With unsaved documents, Back first keeps them for the next
+launch, or asks to save them when Keep unsaved changes when quitting is off;
+with that setting off, removing the task or the system ending the app loses
+unsaved changes.
 
 Provider saves check the original digest and verify the written bytes.
 Providers cannot guarantee atomic replacement. If a write fails or the app

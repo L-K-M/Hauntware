@@ -1,5 +1,21 @@
 # Status
 
+## Android Back like the sibling apps (2026-12-02)
+
+- `PopScope.canPop` is true while no document has unsaved changes, so
+  Back is Android's own and leaves the app with the system animation,
+  as in Séance, Poltergeist and Klabautermann. With unsaved documents,
+  Back still runs File › Quit's guard.
+- Android only moves the app to the background when it leaves. A quit
+  used to leave the workspace locked and the journal frozen for good if
+  the process survived. `_AndroidAppState` now remembers that it left
+  and, on resume, releases the quit (`DocumentWorkspace.releaseQuit`)
+  and thaws the journal before the disk check, as a desktop quit that is
+  called off does. Covered by `android_app_test.dart` and
+  `android_resume_test.dart`. The latter is a file of its own, because
+  two hot-exit apps started one after the other in one test isolate do
+  not both finish starting.
+
 ## Shared device authentication (2026-11-17, branch `suite/shared-device-auth`)
 
 - `LocalDeviceAuthenticator` and `appLockSupportedOn` moved from the

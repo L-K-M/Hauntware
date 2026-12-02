@@ -2118,9 +2118,11 @@ class _DocumentShellState extends State<_DocumentShell>
       }
     }
     if (android) {
-      // System Back must use the same unsaved-document guard as Quit.
+      // With nothing unsaved, Back is the platform's and leaves the app, as
+      // in the sibling apps. With unsaved documents it runs the same guard
+      // as Quit first.
       return PopScope(
-        canPop: false,
+        canPop: !workspace.documents.any((tab) => tab.hasUnsavedChanges),
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) unawaited(widget.onQuit?.call());
         },
