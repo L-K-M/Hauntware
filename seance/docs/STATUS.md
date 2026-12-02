@@ -3,6 +3,24 @@
 Living snapshot of where Séance is, what's proven, and what to pick up next.
 Read [AGENTS.md](../AGENTS.md) first for how to build/test.
 
+## Sync sign-out (2026-12-02)
+
+Settings › Sync shows the enrolled account (`SyncStatus.username` and
+`baseUrl`) with a Sign out button. `AppServices.signOutSync` is all or
+nothing: it deletes the session token first, so a keystore that refuses
+changes nothing, then clears the endpoint from `settings.json`, putting
+the token back if that write fails. It then drops the per-account
+record store and inbox cache, as on a device that never enrolled.
+Servers, snippets, the vault and its passphrase-derived key stay, so a
+later sign-in enrolls like a new device and merges as usual.
+`AppState.signOutSync` also stops the auto-sync timer, the debounce and
+the inbox poll. The confirmation warns when changes may not have reached
+the server (`hasUnsentSyncChanges`: an edit since the last successful
+round, a failed round, or dirty records). The settings window does the
+same over the link (`syncHasUnsentChanges`, `signOutSync`). Covered by
+`sync_sign_out_test.dart` and `settings_screen_test.dart`; still manual:
+signing out and back in on a real account.
+
 ## Shared device authentication (2026-11-17)
 
 `NativeDeviceAuthenticator` is replaced by ghost_keystore's

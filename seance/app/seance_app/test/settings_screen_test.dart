@@ -167,6 +167,21 @@ class _FakeBackend extends ChangeNotifier implements SettingsBackend {
   @override
   Future<SyncCounts> syncNow() async => const SyncCounts(pulled: 0, pushed: 0);
 
+  bool unsentChanges = false;
+  int signOuts = 0;
+  Object? failSignOut;
+
+  @override
+  Future<bool> syncHasUnsentChanges() async => unsentChanges;
+
+  @override
+  Future<void> signOutSync() async {
+    signOuts++;
+    if (failSignOut != null) throw failSignOut!;
+    syncStatus = const SyncStatus();
+    notifyListeners();
+  }
+
   final pinResolutions = <(String locator, bool keepLocal)>[];
   PulledPinResolution pinResolution = PulledPinResolution.resolved;
 
@@ -1740,6 +1755,108 @@ void main() {
 
       expect(message(tester), 'That recovery code does not open this export.');
       expect(backend.lastRestoreCode, isNull);
+    });
+  });
+
+  group('the Sync tab\'s sign-out', () {
+    const account = SyncStatus(
+      username: 'ops',
+      baseUrl: 'https://sync.example.com',
+    );
+    const unsentWarning =
+        'Some changes made on this device may not have reached the server. '
+        'They stay on this device and sync when you sign in again.';
+
+    testWidgets('a device that is not signed in shows no account', (
+      tester,
+    ) async {
+      await pumpScreen(tester, tab: SettingsTab.sync);
+
+      expect(find.textContaining('Signed in as'), findsNothing);
+      expect(find.byKey(const ValueKey('sync.signOut')), findsNothing);
+    });
+
+    testWidgets('shows the account, asks, warns of unsent changes and signs '
+        'out', (tester) async {
+      backend
+        ..syncStatus = account
+        ..unsentChanges = true;
+      await pumpScreen(tester, tab: SettingsTab.sync);
+      expect(
+        find.text('Signed in as ops on https://sync.example.com'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('sync.signOut')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign out of sync?'), findsOneWidget);
+      expect(find.text(unsentWarning), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      await tester.pumpAndSettle();
+      expect(backend.signOuts, 1);
+      expect(
+        find.text(
+          'Signed out. This device keeps its servers and saved passwords.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Signed in as'), findsNothing);
+    });
+
+    testWidgets('Cancel signs nothing out, and with nothing unsent there is '
+        'no warning', (tester) async {
+      backend.syncStatus = account;
+      await pumpScreen(tester, tab: SettingsTab.sync);
+
+      await tester.tap(find.byKey(const ValueKey('sync.signOut')));
+      await tester.pumpAndSettle();
+      expect(find.text(unsentWarning), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(backend.signOuts, 0);
+      expect(
+        find.text('Signed in as ops on https://sync.example.com'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Return signs out: it is the dialog\'s default', (
+      tester,
+    ) async {
+      backend.syncStatus = account;
+      await pumpScreen(tester, tab: SettingsTab.sync);
+
+      await tester.tap(find.byKey(const ValueKey('sync.signOut')));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(backend.signOuts, 1);
+    });
+
+    testWidgets('a sign-out that fails says so and keeps the account', (
+      tester,
+    ) async {
+      backend
+        ..syncStatus = account
+        ..failSignOut = StateError('the keyring is locked');
+      await pumpScreen(tester, tab: SettingsTab.sync);
+
+      await tester.tap(find.byKey(const ValueKey('sync.signOut')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Sign-out failed: Bad state: the keyring is locked'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Signed in as ops on https://sync.example.com'),
+        findsOneWidget,
+      );
     });
   });
 }

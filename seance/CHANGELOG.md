@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Sign out of sync.** Settings › Sync shows the account this device
+  is signed in to, with a Sign out button, as Poltergeist and
+  Klabautermann do. Signing out forgets the account and its session on
+  this device only. Your servers, snippets and saved passwords stay, and
+  so does everything the account holds; sign in again to resume. If
+  changes made here may not have reached the server, Séance says so
+  before you confirm. The settings gear's tooltip now reads Settings,
+  as in the sibling apps.
+
 - **Return quits from the quit confirmation.** When Séance asks before
   quitting with unsaved files or active sessions, Return now chooses
   Quit, the default button, instead of Cancel. Like clicking Quit, it

@@ -715,6 +715,12 @@ class AppState extends ChangeNotifier {
   bool _syncQueued = false;
   Timer? _autoSyncTimer;
   Timer? _syncDebounce;
+
+  /// Local edits a sync round would publish, counted as they schedule one,
+  /// and the count the latest successful round started from: while they
+  /// differ, an edit made here may not have reached the server.
+  int _localEdits = 0;
+  int _syncedLocalEdits = 0;
   static const Duration _autoSyncInterval = Duration(minutes: 5);
   static const Duration _syncDebounceDelay = Duration(seconds: 2);
 
@@ -2434,6 +2440,32 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Whether changes made on this device may not have reached the sync
+  /// server: an edit since the latest successful round, a round that
+  /// failed, or a record the server has not accepted yet. What a sign-out
+  /// would leave on this device only; nothing while no account is enrolled.
+  Future<bool> hasUnsentSyncChanges() async =>
+      services.isSyncConfigured &&
+      (lastSyncError != null ||
+          _localEdits != _syncedLocalEdits ||
+          await services.hasUnsentSyncRecords());
+
+  /// Signs this device out of sync ([AppServices.signOutSync]) and stops
+  /// what ran for the account: the auto-sync timer and debounce, the inbox
+  /// poll and its proposals, and the status of the latest round.
+  Future<void> signOutSync() async {
+    await services.signOutSync(runLocal: _mutate);
+    _syncDebounce?.cancel();
+    _syncDebounce = null;
+    _syncQueued = false;
+    ensureAutoSyncTimer();
+    _ensureInboxTimer();
+    lastSyncAt = null;
+    lastSyncError = null;
+    await _mutate(_loadInbox);
+    notifyListeners();
+  }
+
   /// Run one sync round manually (the "Sync now" button). Surfaces errors to
   /// the caller and updates the shared sync status.
   Future<SyncOutcome> syncNow() async {
@@ -2538,6 +2570,8 @@ class AppState extends ChangeNotifier {
     // order to avoid a sync-operation/mutation-queue cycle.
     var adoptedAssistant = false;
     var assistantVersionAdvanced = false;
+    // Edits counted after this are staged by a later round, not this one.
+    final edits = _localEdits;
     try {
       final SyncOutcome outcome;
       try {
@@ -2567,6 +2601,7 @@ class AppState extends ChangeNotifier {
         }
         Error.throwWithStackTrace(error, stackTrace);
       }
+      _syncedLocalEdits = edits;
       // Re-read atomically with respect to ordinary edits. If one queued
       // before this refresh, it is included; if it queues after, its own list
       // assignment is the newer one.
@@ -2871,6 +2906,7 @@ class AppState extends ChangeNotifier {
   /// Queue a debounced background sync after a local edit, so rapid successive
   /// edits coalesce into one round.
   void _scheduleAutoSync() {
+    _localEdits++;
     if (!services.settings.autoSync || !services.isSyncConfigured) return;
     _syncDebounce?.cancel();
     // Reached from inside `_mutate` (every save schedules one), and a timer's
@@ -2903,7 +2939,8 @@ class AppState extends ChangeNotifier {
         await _runSyncAndRefresh();
         lastSyncError = null;
         lastSyncAt = DateTime.now();
-      } while (_syncQueued);
+        // A sign-out while this round ran ends the queue with it.
+      } while (_syncQueued && services.isSyncConfigured);
     } catch (e) {
       lastSyncError = _shortError(e);
       // A second optimistic invalidation ends this bounded run, but an edit

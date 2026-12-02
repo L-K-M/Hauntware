@@ -263,8 +263,9 @@ class MasterKeyManager {
   Future<void> putApiKey(String name, String value) =>
       _write('seance.apikey.$name', value, what: 'the $name key');
 
-  /// Remove an API key. Used to roll back a multi-key settings save when a
-  /// later keychain write fails, so sync never observes half of that save.
+  /// Remove an API key: the sync session at sign-out, or a key rolled back
+  /// when a later keychain write of a multi-key settings save fails, so sync
+  /// never observes half of that save.
   Future<void> deleteApiKey(String name) async {
     try {
       await _storage.delete(key: 'seance.apikey.$name');
