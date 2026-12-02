@@ -951,7 +951,21 @@ class AppServices {
             settings.syncBaseUrl = previousUrl;
             settings.syncUsername = previousUsername;
             if (token != null) {
-              await masterKeys.putApiKey(syncTokenKeyName, token);
+              try {
+                await masterKeys.putApiKey(syncTokenKeyName, token);
+              } on KeystoreException catch (error, stackTrace) {
+                // The settings write is why the sign-out failed, so that is
+                // what the caller hears. Without its session the device
+                // asks for a sign-in again at the next round.
+                developer.log(
+                  'The sync session could not be restored after a failed '
+                  'sign-out',
+                  name: 'seance.app',
+                  level: 1000,
+                  error: error,
+                  stackTrace: stackTrace,
+                );
+              }
             }
             rethrow;
           }

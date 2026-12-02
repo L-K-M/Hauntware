@@ -132,6 +132,7 @@ void main() {
     final restarted = await boot();
     expect(restarted.isSyncConfigured, isFalse);
     expect(restarted.vaultKey, key);
+    expect(await restarted.masterKeys.getApiKey('sync.token'), isNull);
   });
 
   test(

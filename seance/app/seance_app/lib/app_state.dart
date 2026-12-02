@@ -2443,11 +2443,12 @@ class AppState extends ChangeNotifier {
   /// Whether changes made on this device may not have reached the sync
   /// server: an edit since the latest successful round, a round that
   /// failed, or a record the server has not accepted yet. What a sign-out
-  /// would leave on this device only.
+  /// would leave on this device only; nothing while no account is enrolled.
   Future<bool> hasUnsentSyncChanges() async =>
-      lastSyncError != null ||
-      _localEdits != _syncedLocalEdits ||
-      await services.hasUnsentSyncRecords();
+      services.isSyncConfigured &&
+      (lastSyncError != null ||
+          _localEdits != _syncedLocalEdits ||
+          await services.hasUnsentSyncRecords());
 
   /// Signs this device out of sync ([AppServices.signOutSync]) and stops
   /// what ran for the account: the auto-sync timer and debounce, the inbox
