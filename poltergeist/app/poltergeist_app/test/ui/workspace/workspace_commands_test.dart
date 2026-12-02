@@ -64,7 +64,10 @@ void main() {
   /// [guardAnswer].
   bool Function(List<TabCloseTrigger>) guardAnswer = (_) => true;
 
+  var workspaceShown = 0;
+
   setUp(() async {
+    workspaceShown = 0;
     lanes = controller_test.FakePaneLanes();
     temporaryDirectory = await Directory.systemTemp.createTemp(
       'poltergeist_workspace_commands_test_',
@@ -120,6 +123,7 @@ void main() {
     workspace: workspace,
     library: library,
     enabled: () => true,
+    showWorkspace: () => workspaceShown++,
   );
 
   RegisteredCommand byId(String id) =>
@@ -286,6 +290,9 @@ void main() {
 
       expect(left.tabs.single.controller.location?.path, '/work-left');
       expect(right.tabs.single.controller.location?.path, '/work-right');
+      // The panes come into view, as opening it from the sidebar does:
+      // on a phone, the browser over Home, whose ⋮ lists this row.
+      expect(workspaceShown, 1);
       expect(find.text('Workspace "Client X" opened'), findsOneWidget);
       expect(find.text('Undo'), findsOneWidget);
 

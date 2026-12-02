@@ -561,6 +561,7 @@ List<RegisteredCommand> buildPaneCommands({
     ),
     RegisteredCommand(
       id: kViewToggleSidebarCommandId,
+      wideOnly: true,
       scope: CommandScope.app,
       // Named for what it does, as view.toggleInspector and the siblings'
       // sidebar toggles are; the drawer stage keeps the neutral label,
@@ -616,6 +617,7 @@ List<RegisteredCommand> buildPaneCommands({
     ),
     RegisteredCommand(
       id: kViewToggleSecondPaneCommandId,
+      wideOnly: true,
       scope: CommandScope.app,
       label: (l10n) => l10n.viewToggleSecondPaneLabel,
       icon: Icons.vertical_split_outlined,
@@ -704,6 +706,7 @@ List<RegisteredCommand> buildPaneCommands({
     ),
     RegisteredCommand(
       id: kViewToggleSyncBrowsingCommandId,
+      wideOnly: true,
       scope: CommandScope.app,
       label: (l10n) => l10n.viewToggleSyncBrowsingLabel,
       icon: Icons.link,
@@ -735,6 +738,7 @@ List<RegisteredCommand> buildPaneCommands({
     ),
     RegisteredCommand(
       id: kPaneFocusLeftCommandId,
+      wideOnly: true,
       scope: CommandScope.app,
       label: (l10n) => l10n.paneFocusLeftLabel,
       icon: Icons.west_outlined,
@@ -770,6 +774,7 @@ List<RegisteredCommand> buildPaneCommands({
     ),
     RegisteredCommand(
       id: kPaneFocusRightCommandId,
+      wideOnly: true,
       scope: CommandScope.app,
       label: (l10n) => l10n.paneFocusRightLabel,
       icon: Icons.east_outlined,

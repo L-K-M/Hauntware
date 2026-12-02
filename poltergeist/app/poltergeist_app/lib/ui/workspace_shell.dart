@@ -1925,6 +1925,7 @@ class _WorkspaceShellState extends State<WorkspaceShell>
           workspace: workspace,
           library: widget.workspaces!,
           enabled: () => !_commandSessionActive,
+          showWorkspace: _showCompactBrowser,
         ),
       if (workspace != null && leftFocus != null && rightFocus != null)
         ...buildPaneCommands(
