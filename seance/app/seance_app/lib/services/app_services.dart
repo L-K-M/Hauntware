@@ -909,6 +909,59 @@ class AppServices {
     }
   }
 
+  /// Whether this device holds sync records the server has not accepted
+  /// yet: changes a sign-out would leave on this device only.
+  Future<bool> hasUnsentSyncRecords() async {
+    final records = _syncRecords;
+    if (records == null) return false;
+    return (await records.dirtyRecords()).isNotEmpty;
+  }
+
+  /// Sign this device out of the sync account: forget its session token,
+  /// address and name, and close the account's sync state, as on a device
+  /// that never enrolled. Servers, snippets, the vault and its key stay on
+  /// this device, and the account keeps what it holds; signing in again
+  /// enrolls like a new device. Queued behind a running account operation,
+  /// like enrollment.
+  ///
+  /// All or nothing: the token goes first, so a keystore that refuses
+  /// leaves everything as it was, and a settings write that fails puts the
+  /// token back.
+  Future<void> signOutSync({SyncLocalRunner? runLocal}) =>
+      _serializeSyncOperation(
+        () => _runSyncLocal(runLocal, () async {
+          final token = await masterKeys.getApiKey(syncTokenKeyName);
+          try {
+            await masterKeys.deleteApiKey(syncTokenKeyName);
+          } on KeystoreException {
+            throw StateError(
+              'Sign-out did not finish: the OS keyring did not remove the '
+              'sync session (${masterKeys.lastKeystoreError ?? 'no details'}). '
+              'This device is still signed in. Unlock the keyring and try '
+              'again.',
+            );
+          }
+          final previousUrl = settings.syncBaseUrl;
+          final previousUsername = settings.syncUsername;
+          settings.syncBaseUrl = null;
+          settings.syncUsername = null;
+          try {
+            await saveSettings();
+          } catch (_) {
+            settings.syncBaseUrl = previousUrl;
+            settings.syncUsername = previousUsername;
+            if (token != null) {
+              await masterKeys.putApiKey(syncTokenKeyName, token);
+            }
+            rethrow;
+          }
+          _syncRecords = null;
+          _syncScope = null;
+          _inboxCache = InMemoryInboxCacheStore();
+          _pinConflicts = const [];
+        }),
+      );
+
   /// Create a sync account and adopt its separately protected vault key.
   Future<void> registerSync({
     required String baseUrl,

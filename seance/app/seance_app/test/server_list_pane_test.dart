@@ -311,7 +311,7 @@ void main() {
       expect(tester.getSize(bar).height, 30);
       // Sync is not set up on a fresh install.
       expect(find.text('Sync off'), findsOneWidget);
-      expect(find.byTooltip('Sync & settings'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('servers.add')));
       await tester.pumpAndSettle();

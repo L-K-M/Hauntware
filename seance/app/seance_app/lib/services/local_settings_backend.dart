@@ -59,12 +59,19 @@ class LocalSettingsBackend implements SettingsBackend {
   int get llmConfigVersion => _state.llmConfigVersion;
 
   @override
-  SyncStatus get syncStatus => SyncStatus(
-    syncing: _state.syncing,
-    lastSyncAt: _state.lastSyncAt,
-    lastSyncError: _state.lastSyncError,
-    pinConflicts: _state.services.pinConflicts,
-  );
+  SyncStatus get syncStatus {
+    final enrolled = _state.services.isSyncConfigured;
+    return SyncStatus(
+      syncing: _state.syncing,
+      // A round that ended after a sign-out has nothing to say about the
+      // account any more.
+      lastSyncAt: enrolled ? _state.lastSyncAt : null,
+      lastSyncError: enrolled ? _state.lastSyncError : null,
+      pinConflicts: _state.services.pinConflicts,
+      username: enrolled ? _s.syncUsername : null,
+      baseUrl: enrolled ? _s.syncBaseUrl : null,
+    );
+  }
 
   @override
   void addListener(VoidCallback listener) => _state.addListener(listener);
@@ -494,6 +501,12 @@ class LocalSettingsBackend implements SettingsBackend {
     final outcome = await _state.syncNow();
     return SyncCounts(pulled: outcome.pulled, pushed: outcome.pushed);
   }
+
+  @override
+  Future<bool> syncHasUnsentChanges() => _state.hasUnsentSyncChanges();
+
+  @override
+  Future<void> signOutSync() => _state.signOutSync();
 
   @override
   Future<PulledPinResolution> resolvePinConflict(

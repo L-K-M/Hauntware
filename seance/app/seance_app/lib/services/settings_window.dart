@@ -76,6 +76,8 @@ enum SettingsLinkMethod {
   setSyncPrefs,
   enrollSync,
   syncNow,
+  syncHasUnsentChanges,
+  signOutSync,
   resolvePinConflict,
   inboxApps,
   addInboxApp,
@@ -228,6 +230,10 @@ class SettingsWindowHost implements QuitSettingsWindow {
         await _backend.enrollSync(SyncEnrollment.fromJson(map()));
       case SettingsLinkMethod.syncNow:
         return (await _backend.syncNow()).toJson();
+      case SettingsLinkMethod.syncHasUnsentChanges:
+        return _backend.syncHasUnsentChanges();
+      case SettingsLinkMethod.signOutSync:
+        await _backend.signOutSync();
       case SettingsLinkMethod.resolvePinConflict:
         final json = map();
         return (await _backend.resolvePinConflict(
@@ -463,6 +469,13 @@ class RemoteSettingsBackend extends GhostSettingsWindowClient<SettingsTab>
   @override
   Future<SyncCounts> syncNow() async =>
       SyncCounts.fromJson(_map(await _call(SettingsLinkMethod.syncNow)));
+
+  @override
+  Future<bool> syncHasUnsentChanges() async =>
+      await _call(SettingsLinkMethod.syncHasUnsentChanges) as bool;
+
+  @override
+  Future<void> signOutSync() => _call(SettingsLinkMethod.signOutSync);
 
   @override
   Future<PulledPinResolution> resolvePinConflict(
