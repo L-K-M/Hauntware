@@ -346,6 +346,46 @@ void main() {
       expect(_key((CompactKey.commandRow, 'file.newFolder')), findsOneWidget);
     });
 
+    testWidgets('neither ⋮ sheet lists what needs the wide layout', (
+      tester,
+    ) async {
+      // Tall enough for every row to be built: the sheet's list is lazy,
+      // and an absent row must not be one merely scrolled away.
+      final harness = CompactHarness();
+      await harness.pump(tester, size: const Size(400, 9000));
+      const wideOnly = [
+        'view.toggleSidebar',
+        'view.toggleSecondPane',
+        'view.toggleSyncBrowsing',
+        'pane.focusLeft',
+        'pane.focusRight',
+      ];
+
+      await tester.tap(_key(CompactKey.homeMore));
+      await tester.pumpAndSettle();
+      // The View menu is there, without its wide-layout rows.
+      expect(
+        _key((CompactKey.commandRow, 'view.toggleActivityPanel')),
+        findsOneWidget,
+      );
+      for (final id in wideOnly) {
+        expect(_key((CompactKey.commandRow, id)), findsNothing, reason: id);
+      }
+      await harness.systemBack(tester);
+
+      await _openThisDevice(tester);
+      await tester.tap(_key(CompactKey.browserMore));
+      await tester.pumpAndSettle();
+      expect(_key((CompactKey.commandRow, 'file.newFolder')), findsOneWidget);
+      expect(
+        _key((CompactKey.commandRow, 'view.toggleActivityPanel')),
+        findsOneWidget,
+      );
+      for (final id in wideOnly) {
+        expect(_key((CompactKey.commandRow, id)), findsNothing, reason: id);
+      }
+    });
+
     testWidgets('⋮ adds the shown folder to Favorites, where Home cannot', (
       tester,
     ) async {

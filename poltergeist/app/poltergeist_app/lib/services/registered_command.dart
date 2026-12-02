@@ -126,6 +126,7 @@ class RegisteredCommand {
     this.checked,
     this.tooltip,
     this.shortLabel,
+    this.wideOnly = false,
   }) : assert(
          submenuItems == null || menuPlacement?.submenu == null,
          'A parameterized command must not also join a merged submenu '
@@ -202,6 +203,13 @@ class RegisteredCommand {
   /// The compact label a labelled toolbar button shows ("Sync" for
   /// "Synchronize Panes…"); null uses [label].
   final String Function(AppLocalizations)? shortLabel;
+
+  /// Whether the command needs the wide layout: the side-by-side panes
+  /// or the sidebar beside them. The compact layout shows one pane at a
+  /// time with Home as its sidebar, where such a command does nothing
+  /// or does something the user cannot see, so its ⋮ sheets leave it
+  /// out, as Séance's phone menu leaves out its `wideOnly` commands.
+  final bool wideOnly;
 
   /// Executes the command with the invoking surface's [context].
   /// Implementations must not capture [context] and must re-check

@@ -4,6 +4,21 @@ Living snapshot of where Poltergeist is, what's proven, and what to pick up
 next. Read [AGENTS.md](../AGENTS.md) for build/test commands and
 [09-PLAYBOOK.md](plan/09-PLAYBOOK.md) for the PR process.
 
+## Phone menus without wide-layout commands (2026-12-02)
+
+`RegisteredCommand.wideOnly` marks a command that needs the wide
+layout, after Séance's flag of the same name: `view.toggleSidebar`,
+`view.toggleSecondPane`, `view.toggleSyncBrowsing`, `pane.focusLeft`
+and `pane.focusRight`. `showCompactCommandSheet`, behind both compact
+⋮ sheets (Home's and the browser's), leaves them out. In the compact
+layout they were no-ops (the sidebar is Home, the focus moves to a pane
+off screen) or confusing (hiding pane B while the A·B switcher still
+offers it; sync browsing with no indicator). Menus, chords and the
+desktop are unchanged. `workspace.open.<id>` from the sheet now shows
+the browser (`buildWorkspaceCommands`' `showWorkspace`), as the Home row
+does. Covered by `compact_posture_test.dart` and
+`workspace_commands_test.dart`.
+
 ## Settings route on phones and tablets (2026-12-01)
 
 Where there is no Settings window (Android, iOS, and a desktop whose

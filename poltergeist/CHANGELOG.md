@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Phone menus list only what works there.** On phones, and on
+  tablets in a window narrower than 600 dp, the ⋮ sheets no longer
+  offer Show/Hide Sidebar, the second pane, Focus Left/Right Pane or
+  Sync Browsing. Those need the side-by-side panes, and on a phone they
+  did nothing or acted on a pane you could not see. Opening a saved
+  workspace from the sheet now shows its panes, as opening it from
+  Home's list does.
 - **Settings has tabs on phones and tablets.** The gear opens Settings
   as a full screen with the desktop Settings window's tabs: General,
   Appearance, Editing and Sync. Sync holds the bookmark backup account,

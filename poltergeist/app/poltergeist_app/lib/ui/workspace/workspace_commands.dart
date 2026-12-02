@@ -23,10 +23,15 @@ const _openToastDuration = Duration(seconds: 12);
 /// holds the slot between "Add to Favorites…" (40) and "Copy as rsync
 /// Command" (60); the submenu the table does not name sits immediately
 /// after it, each saved workspace one row.
+///
+/// [showWorkspace] brings the panes into view as a saved workspace opens,
+/// as opening it from the sidebar does: on a phone, the browser over Home,
+/// whose ⋮ sheet carries these rows.
 List<RegisteredCommand> buildWorkspaceCommands({
   required WorkspaceController workspace,
   required WorkspaceLibrary library,
   required bool Function() enabled,
+  VoidCallback? showWorkspace,
 }) {
   return [
     RegisteredCommand(
@@ -69,6 +74,7 @@ List<RegisteredCommand> buildWorkspaceCommands({
           workspace: workspace,
           library: library,
           enabled: enabled,
+          showWorkspace: showWorkspace,
         ),
   ];
 }
@@ -79,6 +85,7 @@ RegisteredCommand _openCommand(
   required WorkspaceController workspace,
   required WorkspaceLibrary library,
   required bool Function() enabled,
+  VoidCallback? showWorkspace,
 }) {
   return RegisteredCommand(
     // The workspace's persisted id keeps the command id stable across
@@ -96,8 +103,16 @@ RegisteredCommand _openCommand(
       group: 3,
       submenu: (l10n) => l10n.menuWorkspaces,
     ),
-    run: (context) =>
-        _openWorkspace(context, saved, workspace: workspace, library: library),
+    run: (context) {
+      final opened = _openWorkspace(
+        context,
+        saved,
+        workspace: workspace,
+        library: library,
+      );
+      showWorkspace?.call();
+      return opened;
+    },
   );
 }
 
