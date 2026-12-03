@@ -79,11 +79,11 @@ jobs:
         uses: L-K-M/zai-code-review@7e2222dd5ea9f0c36f9c3683118752ab424d2b35
         with:
           ZAI_API_KEY: ${{ env.ZAI_API_KEY }}
-          # StepFun reviews routine chunks and rate-limited deep chunks.
-          # GLM remains the deep reviewer and fast-tier backstop.
-          FAST_API_KEY: ${{ secrets.STEPFUN_API_KEY }}
-          FAST_API_URL: https://api.stepfun.ai/step_plan/v1/chat/completions
-          FAST_MODEL: step-5-preview
+          # GLM Flash reviews routine chunks; GLM 5.3 handles deep chunks.
+          # StepFun is reserved for Z.ai failures or rate-limit windows.
+          FALLBACK_API_KEY: ${{ secrets.STEPFUN_API_KEY }}
+          FALLBACK_API_URL: https://api.stepfun.ai/step_plan/v1/chat/completions
+          FALLBACK_MODEL: step-5-preview
           ZAI_MODEL: glm-5.3
           ZAI_MODEL_FAST: glm-5.3-flash
           ZAI_REASONING_EFFORT: high
@@ -117,18 +117,19 @@ jobs:
         # reviewer-integration stopping rule; a second failure is final and
         # reaches the reporting step below, while a success posts findings
         # normally and leaves the job green. Same budget, pin, and inputs as
-        # the first attempt — no review-semantics change.
+        # the first attempt, including the model tiers and outage fallback.
         if: ${{ env.ZAI_API_KEY != '' && steps.review.outcome == 'failure' }}
         timeout-minutes: 170
         # Same immutable pin as the first attempt (7e2222d = v0.0.17).
         uses: L-K-M/zai-code-review@7e2222dd5ea9f0c36f9c3683118752ab424d2b35
         with:
           ZAI_API_KEY: ${{ env.ZAI_API_KEY }}
-          # StepFun handles chunks if GLM is unavailable on retry.
+          # Keep the same model tiers and outage fallback on retry.
           FALLBACK_API_KEY: ${{ secrets.STEPFUN_API_KEY }}
           FALLBACK_API_URL: https://api.stepfun.ai/step_plan/v1/chat/completions
           FALLBACK_MODEL: step-5-preview
           ZAI_MODEL: glm-5.3
+          ZAI_MODEL_FAST: glm-5.3-flash
           ZAI_REASONING_EFFORT: high
           ZAI_MAX_OUTPUT_TOKENS: 32768
           ZAI_REQUEST_TIMEOUT_SECONDS: 900
