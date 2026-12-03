@@ -161,9 +161,15 @@ class _WorkspaceServersDialogState extends State<_WorkspaceServersDialog> {
               ),
           ],
         ),
-        content: SizedBox(
-          width: 560,
-          height: 520,
+        // A tight width, which the dialog measures without asking the
+        // list, and at most 520 high: on a phone with the keyboard up the
+        // list gets what is left and scrolls in it.
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: 560,
+            maxWidth: 560,
+            maxHeight: 520,
+          ),
           child: ListView(
             children: [
               if (busy) const LinearProgressIndicator(),

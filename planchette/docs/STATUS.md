@@ -1,5 +1,26 @@
 # Status
 
+## Server files on Android (2026-12-02)
+
+- Open Server… and Recover Remote Edits… run on Android, as on the
+  desktop: `runAndroidApp` builds the same `WorkspaceRemoteFiles` lazily
+  at the first use, over `<files>/workspaces` beside the settings, for its
+  one workspace. Séance, Poltergeist and Klabautermann already sign in to
+  the sync account on Android; Planchette was the one app that could not.
+- `AndroidWorkspaceDocuments` routes a path under the private
+  `workspaces/checkouts` folder, a managed copy the app owns, to the
+  filesystem store, and every other path, a document-provider identity,
+  to `AndroidDocuments`, which refuses managed writes and paths it did not
+  register. A picked key file reads through the provider.
+- The servers dialog keeps its 560 px width but caps its height at 520
+  instead of fixing it, so on a phone with the keyboard up its list
+  scrolls in what is left.
+- Open Folder stays desktop-only: `FolderWorkspace.openLocal` lists folders
+  with dart:io, which cannot read Android's picked folders.
+- Still manual: signing in, browsing a server and saving a file over SSH
+  on an Android phone; no background keep-alive, so a connection Android
+  drops while the app is away fails its next save, which keeps the local
+  copy pending.
 ## Android Back like the sibling apps (2026-12-02)
 
 - `PopScope.canPop` is true while no document has unsaved changes, so
@@ -245,7 +266,8 @@ SFTP saves, same-metadata conflict blocking, changed-key refusal and save
 after reconnecting. Native modal picker behavior, OS keystore prompts,
 account sync and the desktop UI over live SSH still need smoke checks.
 Android's provider store accepts the shared document interface and its command
-palette offers provider-supported actions; desktop workspaces stay host-owned.
+palette offers provider-supported actions; desktop workspaces stay host-owned
+(server workspaces reached Android on 2026-12-02, above).
 
 ## Font catalog and preview picker (2026-10-17)
 

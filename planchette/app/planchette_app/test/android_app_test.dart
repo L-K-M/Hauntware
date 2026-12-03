@@ -82,6 +82,27 @@ void main() {
     variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
 
+  testWidgets('Android opens server files from Commands, as the desktop does', (
+    tester,
+  ) async {
+    final runner = mockAndroidRunner();
+    // Hot exit off: no journal for this second Android app in the file.
+    File(
+      '${runner.directory.path}/settings.json',
+    ).writeAsStringSync('{"unsavedOnQuit":"ask"}');
+    await tester.runAsync(runAndroidApp);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Commands'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Server…'), findsOneWidget);
+    expect(find.text('Recover Remote Edits…'), findsOneWidget);
+    // Folders stay a desktop feature: Android has no folder to list.
+    expect(find.text('Open Folder…'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await settleFiles(tester);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
   testWidgets(
     'Android starts without desktop channels and guards system Back',
     (tester) async {
@@ -162,6 +183,7 @@ void main() {
     expect(find.text('Settings…'), findsOneWidget);
     expect(find.text('Open Containing Folder'), findsNothing);
     expect(find.text('Open Folder…'), findsNothing);
+    // Built here without the app's remote files, unlike runAndroidApp.
     expect(find.text('Open Server…'), findsNothing);
     tester.view.viewInsets = const FakeViewPadding(bottom: 280);
     addTearDown(tester.view.resetViewInsets);

@@ -1,21 +1,25 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:ghost_update/ghost_update.dart' show UpdateCheckController;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ghost_keystore/app_lock.dart' show AppLockController;
+import 'package:ghost_update/ghost_update.dart' show UpdateCheckController;
 import 'package:path/path.dart' as paths;
 import 'package:planchette_editor/planchette_editor.dart';
 
 import 'planchette_app.dart';
 import 'services/android_documents.dart';
+import 'services/android_workspace_documents.dart';
 import 'services/app_lock.dart';
 import 'services/app_settings.dart';
 import 'services/document_dialogs.dart';
 import 'services/document_workspace.dart';
 import 'services/session_journal.dart';
 import 'services/update_check.dart';
+import 'services/workspace_catalog.dart';
+import 'services/workspace_remote_files.dart';
+import 'ui/workspace_connection_prompts.dart';
 
 /// The phone owns one workspace and uses the system document provider. Desktop
 /// window channels must never run before this app's first frame.
@@ -41,8 +45,17 @@ Future<void> runAndroidApp({String? appVersion}) async {
   final kept = await journal.open();
   final navigatorKey = GlobalKey<NavigatorState>();
   final dialogs = AppDocumentDialogs(navigatorKey, android: documents);
+  // Open Server…'s workspaces, catalog and managed copies, beside the
+  // settings as on the desktop's support folder.
+  final workspaces = Directory(
+    paths.join(paths.dirname(settingsPath), 'workspaces'),
+  );
   final workspace = DocumentWorkspace(
-    store: documents,
+    store: AndroidWorkspaceDocuments(
+      providers: documents,
+      recoveries: documents,
+      checkoutRoot: paths.join(workspaces.path, 'checkouts'),
+    ),
     dialogs: dialogs,
     strings: () => dialogs.strings,
     toolHistory: TextToolHistory.decode(settings.value.recentTextTools),
@@ -55,6 +68,27 @@ Future<void> runAndroidApp({String? appVersion}) async {
   } else if (workspace.documents.isEmpty) {
     workspace.newDocument();
   }
+  Future<WorkspaceRemoteFiles>? remoteFiles;
+  // Built at the first Open Server…, as on the desktop: a launch that only
+  // edits documents never starts the vault, sync transport or SSH pool.
+  Future<WorkspaceRemoteFiles> openRemoteFiles() => remoteFiles ??= Future(
+    () => WorkspaceRemoteFiles(
+      directory: workspaces,
+      catalog: WorkspaceCatalog(
+        directory: Directory(paths.join(workspaces.path, 'catalog')),
+        // A locked app hands the catalog no credential.
+        credentialReads: appLock.read,
+      ),
+      prompts: AppWorkspaceConnectionPrompts(() {
+        final context = navigatorKey.currentContext;
+        if (context == null) return null;
+        return (context: context, workspace: workspace);
+      }, pickKeyText: (_) => dialogs.pickKeyText()),
+      isDocumentOpen: (path) => workspace.tabForPath(path) != null,
+      onError: (error, stack) =>
+          workspace.reportError(workspace.strings.remoteFileFailed(error)),
+    ),
+  );
   runApp(
     _AndroidApp(
       workspace,
@@ -63,6 +97,7 @@ Future<void> runAndroidApp({String? appVersion}) async {
       navigatorKey,
       appLock,
       updates,
+      openRemoteFiles,
       appVersion,
     ),
   );
@@ -77,6 +112,7 @@ class _AndroidApp extends StatefulWidget {
     this.navigatorKey,
     this.appLock,
     this.updates,
+    this.remoteFiles,
     this.appVersion,
   );
 
@@ -86,6 +122,9 @@ class _AndroidApp extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final AppLockController appLock;
   final UpdateCheckController updates;
+
+  /// Open Server…'s workspaces, built at its first use.
+  final Future<WorkspaceRemoteFiles> Function() remoteFiles;
   final String? appVersion;
 
   @override
@@ -156,6 +195,7 @@ class _AndroidAppState extends State<_AndroidApp> {
     appVersion: widget.appVersion,
     appLock: widget.appLock,
     updates: widget.updates,
+    remoteFiles: widget.remoteFiles,
   );
 
   @override
