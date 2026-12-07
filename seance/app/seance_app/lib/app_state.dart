@@ -762,8 +762,8 @@ class AppState extends ChangeNotifier {
   /// General plus one isolated assistant conversation per logical terminal.
   final ChatConversationStore chats = ChatConversationStore();
 
-  /// The currently selected conversation.
-  ChatSession get chat => chats.selectedSession;
+  /// The conversation for the active terminal, or General if none is active.
+  ChatSession get chat => chats.activeSession;
 
   /// UI-supplied interaction hooks (wired by the root widget so dialogs can be
   /// shown). Default to a safe "deny" if the UI hasn't set them yet.
@@ -904,66 +904,26 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Refresh assistant destinations without following later focus changes.
+  /// Follow the main pane and discard conversations for closed terminals.
   void _syncChatTargets() {
-    final terminals = tabs.whereType<TerminalSession>().toList();
     final active = activeSession;
     chats.reconcile([
-      for (final session in terminals) chatTargetFor(session),
-    ], initiallyActive: active == null ? null : chatTargetFor(active));
+      for (final session in tabs.whereType<TerminalSession>())
+        chatTargetFor(session),
+    ], active: active == null ? null : chatTargetFor(active));
   }
 
   TerminalChatTarget chatTargetFor(TerminalSession session) {
-    if (session.isLocal) {
-      final siblings = tabs
-          .whereType<TerminalSession>()
-          .where((tab) => tab.isLocal)
-          .toList();
-      final ordinal = siblings.indexOf(session) + 1;
-      return TerminalChatTarget(
-        editSessionId: session.editSessionId,
-        serverId: kLocalShellServerId,
-        username: '',
-        host: 'this-machine',
-        port: 0,
-        isLocal: true,
-        label:
-            'Local shell · ${sessionTabLabel(ordinal: ordinal, customName: session.customName.value)}',
-        description: session.displayTarget,
-      );
-    }
-    // This is the endpoint the live terminal actually opened. A saved edit
-    // changes the assistant identity only when reconnect installs a terminal
-    // for that new fingerprint.
-    final config = session.config!;
-    final displayConfig = configFor(session.serverId) ?? config;
-    final siblings = tabs
-        .whereType<TerminalSession>()
-        .where((tab) => tab.serverId == session.serverId)
-        .toList();
-    final ordinal = siblings.indexOf(session) + 1;
+    // Use the endpoint the live terminal actually opened. Editing saved
+    // settings changes the assistant identity only after reconnect.
+    final config = session.config;
     return TerminalChatTarget(
       editSessionId: session.editSessionId,
       serverId: session.serverId,
-      username: config.username,
-      host: config.host,
-      port: config.port,
-      isLocal: false,
-      label:
-          '${displayConfig.label} · ${sessionTabLabel(ordinal: ordinal, customName: session.customName.value)}',
-      description: '${config.username}@${config.host}:${config.port}',
+      username: config?.username ?? '',
+      host: config?.host ?? 'this-machine',
+      port: config?.port ?? 0,
     );
-  }
-
-  /// Resolve only while the same logical target and fingerprint remain open.
-  TerminalSession? sessionForChatTarget(TerminalChatTarget target) {
-    for (final session in tabs.whereType<TerminalSession>()) {
-      if (session.editSessionId == target.editSessionId &&
-          chatTargetFor(session).key == target.key) {
-        return session;
-      }
-    }
-    return null;
   }
 
   PaneTab? tabById(String? id) {
@@ -1289,7 +1249,6 @@ class AppState extends ChangeNotifier {
       cleanupStack = stackTrace;
     }
     services.probe.updateServers(servers);
-    _syncChatTargets();
     notifyListeners();
     _scheduleAutoSync();
     if (cleanupError != null) {
@@ -2181,10 +2140,13 @@ class AppState extends ChangeNotifier {
       initialCustomName: old.customName.value,
     );
     tabs[index] = replacement;
-    if (activeTabId == old.id) _setActive(replacement.id);
-    // Revoke the old conversation before transport teardown can wait. The
-    // assistant may still target this terminal while another tab is active.
-    _syncChatTargets();
+    // Reconcile even for a background terminal so an endpoint change
+    // disposes its old conversation before transport teardown can wait.
+    if (activeTabId == old.id) {
+      _setActive(replacement.id);
+    } else {
+      _syncChatTargets();
+    }
     // _disposeSession transfers both retained and controller-owned copies
     // synchronously before its first await. A failed old transport close must
     // not strand those copies on the disposed tab or abort the replacement.
@@ -3069,7 +3031,6 @@ class AppState extends ChangeNotifier {
     // so renaming a tab does not rebuild the app the way notifyListeners
     // would.
     session.customName.value = cleaned.isEmpty ? null : cleaned;
-    _syncChatTargets();
   }
 
   /// Set the active tab and remember it as its server's most-recent tab.
@@ -3397,13 +3358,6 @@ class AppState extends ChangeNotifier {
     final siblingsBefore = tabsForServer(tab.serverId);
     tabs.remove(tab);
     _dropLastTabFor(tab);
-    _syncChatTargets();
-    final cleanup = tab is TerminalSession
-        ? _disposeSession(tab, deleteLocalCopies: true)
-        : Future<TabCloseReport>.sync(() {
-            tab.dispose();
-            return const TabCloseReport.success();
-          });
 
     void recoverSelection() {
       // The fallback is needed whenever the tab the pane was showing is gone
@@ -3420,11 +3374,24 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    // Resolve the fallback before reconciling so the assistant follows it
+    // immediately. A background close still disposes its conversation.
+    if (tabById(activeTabId) == null) {
+      recoverSelection();
+    } else {
+      _syncChatTargets();
+    }
+    final cleanup = tab is TerminalSession
+        ? _disposeSession(tab, deleteLocalCopies: true)
+        : Future<TabCloseReport>.sync(() {
+            tab.dispose();
+            return const TabCloseReport.success();
+          });
+
     // The tab and all its resource owners were detached synchronously above.
     // Repaint now instead of leaving a dead pane visible while a transport
     // takes time to close.
     if (!_disposed) {
-      recoverSelection();
       notifyListeners();
       _refreshKeepAlive();
     }

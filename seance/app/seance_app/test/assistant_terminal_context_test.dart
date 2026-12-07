@@ -9,8 +9,8 @@ import 'package:seance_app/app_state.dart';
 import 'package:seance_app/main.dart';
 import 'package:seance_app/services/app_services.dart';
 import 'package:seance_app/services/app_settings.dart';
-import 'package:seance_app/services/chat_session.dart';
 import 'package:seance_app/services/xterm_engine.dart';
+import 'package:seance_app/ui/chat_sidebar.dart';
 import 'package:seance_app/ui/command_generator.dart';
 import 'package:seance_app/ui/terminal_pane.dart';
 import 'package:seance_core/seance_core.dart';
@@ -131,11 +131,71 @@ void main() {
   bool mentionsMarker(List<LlmMessage> request) =>
       request.any((message) => message.content.contains(_marker));
 
-  test('assistant target labels follow an explicit terminal name', () {
-    state.renameSession(state.activeSession!.id, 'deploy logs');
+  testWidgets('Assistant follows the active tab and its terminal output', (
+    tester,
+  ) async {
+    const secondMarker = 'second-terminal-8412';
+    final first = state.activeSession!;
+    final second = TerminalSession(
+      id: 'second',
+      serverId: server.id,
+      config: server,
+      engine: XtermTerminalEngine(),
+    );
+    second
+      ..session = _OpenShell(second.engine)
+      ..connecting = false;
+    second.engine.feed(Uint8List.fromList(utf8.encode('$secondMarker\r\n')));
+    final editor = EditorTab(
+      id: 'editor',
+      serverId: server.id,
+      config: server,
+      remotePath: '/notes.txt',
+      localPath: 'notes.txt',
+      ownerEditSessionId: first.editSessionId,
+    );
+    state.tabs.addAll([second, editor]);
 
-    final target = state.chats.targets.whereType<TerminalChatTarget>().single;
-    expect(target.label, contains('deploy logs'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(
+          state: state,
+          child: const Scaffold(body: ChatSidebar()),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'first draft');
+    state.focusTab(second.id);
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    expect(find.text('Conversation target'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'question for second');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+
+    final request = services.provider.chats.single;
+    expect(
+      request.any((message) => message.content.contains(secondMarker)),
+      isTrue,
+    );
+    expect(mentionsMarker(request), isFalse);
+
+    state.focusTab(editor.id);
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'first draft',
+    );
+    expect(find.text('question for second'), findsNothing);
+
+    state.focusTab(second.id);
+    await tester.pump();
+    expect(find.text('question for second'), findsOneWidget);
+    expect(find.text('Done.'), findsOneWidget);
   });
 
   group('Include terminal output', () {

@@ -335,16 +335,12 @@ void main() {
     TerminalChatTarget target(
       String editSessionId, {
       String host = 'one.example',
-      String label = 'One',
     }) => TerminalChatTarget(
       editSessionId: editSessionId,
       serverId: 'server',
       username: 'deploy',
       host: host,
       port: 22,
-      isLocal: false,
-      label: label,
-      description: 'deploy@$host:22',
     );
 
     test('starts on active terminal if it opens before the assistant', () {
@@ -353,71 +349,39 @@ void main() {
       store.reconcile(const []);
       final one = target('one');
 
-      store.reconcile([one], initiallyActive: one);
+      store.reconcile([one], active: one);
 
-      expect(store.selectedTarget.key, one.key);
+      expect(store.activeTarget.key, one.key);
     });
 
-    test('the provisional target follows active focus until first mount', () {
+    test('follows focus and restores General when no terminal is active', () {
       final store = ChatConversationStore();
       addTearDown(store.dispose);
       final one = target('one');
-      final two = target('two', host: 'two.example', label: 'Two');
-      store.reconcile([one, two], initiallyActive: one);
+      final two = target('two', host: 'two.example');
+      final general = store.activeSession;
 
-      store.reconcile([one, two], initiallyActive: two);
-      store.initializeSelection();
-      store.reconcile([one, two], initiallyActive: one);
+      store.reconcile([one, two], active: one);
+      final firstEpoch = store.focusEpoch;
+      expect(store.activeTarget.key, one.key);
 
-      expect(store.selectedTarget.key, two.key);
-    });
+      store.reconcile([one, two], active: one);
+      expect(store.focusEpoch, firstEpoch);
+      store.reconcile([one, two], active: two);
+      expect(store.activeTarget.key, two.key);
+      expect(store.focusEpoch, firstEpoch + 1);
 
-    test('a removed provisional target yields to the active open target', () {
-      final store = ChatConversationStore();
-      addTearDown(store.dispose);
-      final one = target('one');
-      final two = target('two', host: 'two.example', label: 'Two');
-      store.reconcile([one, two], initiallyActive: one);
-
-      store.reconcile([two], initiallyActive: two);
-      store.initializeSelection();
-
-      expect(store.selectedTarget.key, two.key);
-    });
-
-    test('opening the assistant with no tabs keeps General later', () {
-      final store = ChatConversationStore();
-      addTearDown(store.dispose);
-      store.reconcile(const []);
-      store.initializeSelection();
-      final one = target('one');
-
-      store.reconcile([one], initiallyActive: one);
-
-      expect(store.selectedTarget, GeneralChatTarget.instance);
-    });
-
-    test('selection is explicit and does not follow focus', () {
-      final store = ChatConversationStore();
-      addTearDown(store.dispose);
-      final one = target('one');
-      final two = target('two', host: 'two.example', label: 'Two');
-      store.reconcile([one, two], initiallyActive: one);
-      store.initializeSelection();
-
-      store.reconcile([one, two], initiallyActive: two);
-      expect(store.selectedTarget.key, one.key);
-      store.select(two.key);
-      expect(store.selectedTarget.key, two.key);
+      store.reconcile([one, two]);
+      expect(store.activeTarget, GeneralChatTarget.instance);
+      expect(store.activeSession, same(general));
     });
 
     test('reconnect preserves a key but changed fingerprint disposes it', () {
       final store = ChatConversationStore();
       addTearDown(store.dispose);
       final one = target('one');
-      store.reconcile([one], initiallyActive: one);
-      store.initializeSelection();
-      final conversation = store.selectedSession;
+      store.reconcile([one], active: one);
+      final conversation = store.activeSession;
       conversation.updateDraft('keep on reconnect');
       final provider = _EchoProvider();
       conversation.adoptController(
@@ -425,14 +389,15 @@ void main() {
         0,
       );
 
-      final relabeled = target('one', label: 'Renamed');
-      store.reconcile([relabeled], initiallyActive: relabeled);
-      expect(store.selectedSession, same(conversation));
-      expect(store.selectedSession.draft, 'keep on reconnect');
+      final reconnected = target('one');
+      store.reconcile([reconnected], active: reconnected);
+      expect(store.activeSession, same(conversation));
+      expect(store.activeSession.draft, 'keep on reconnect');
 
       final moved = target('one', host: 'other.example');
-      store.reconcile([moved], initiallyActive: moved);
-      expect(store.selectedTarget, GeneralChatTarget.instance);
+      store.reconcile([moved], active: moved);
+      expect(store.activeTarget, moved);
+      expect(store.activeSession.draft, isEmpty);
       expect(provider.closeCalls, 1);
     });
 
@@ -440,16 +405,16 @@ void main() {
       final store = ChatConversationStore();
       addTearDown(store.dispose);
       final one = target('one');
-      store.reconcile([one], initiallyActive: one);
-      final terminalChat = store.selectedSession;
+      store.reconcile([one], active: one);
+      final terminalChat = store.activeSession;
       final terminalProvider = _EchoProvider();
       terminalChat.adoptController(
         ChatController(provider: terminalProvider, onPaste: (_) {}),
         0,
       );
       terminalChat.updateDraft('terminal draft');
-      store.select(GeneralChatTarget.instance.key);
-      final generalChat = store.selectedSession;
+      store.reconcile([one]);
+      final generalChat = store.activeSession;
       final generalProvider = _EchoProvider();
       generalChat.adoptController(
         ChatController(provider: generalProvider, onPaste: (_) {}),
@@ -465,12 +430,12 @@ void main() {
       expect(generalChat.draft, 'general draft');
     });
 
-    test('forwards only the selected conversation notifications', () {
+    test('forwards only the active conversation notifications', () {
       final store = ChatConversationStore();
       addTearDown(store.dispose);
       final one = target('one');
-      store.reconcile([one], initiallyActive: one);
-      final terminalChat = store.selectedSession;
+      store.reconcile([one], active: one);
+      final terminalChat = store.activeSession;
       var notifications = 0;
       store.addListener(() => notifications++);
       terminalChat.updateDraft('silent');
@@ -478,7 +443,7 @@ void main() {
       expect(notifications, 1);
       terminalChat.failed(turn, StateError('done'));
       terminalChat.finishSending(turn);
-      store.select(GeneralChatTarget.instance.key);
+      store.reconcile([one]);
       final afterSwitch = notifications;
 
       final later = terminalChat.addUserMessage('not selected');

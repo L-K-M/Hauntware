@@ -8,8 +8,6 @@ sealed class ChatTarget {
   const ChatTarget();
 
   String get key;
-  String get label;
-  String get description;
   bool get hasTerminal;
 }
 
@@ -21,14 +19,10 @@ final class GeneralChatTarget extends ChatTarget {
   @override
   String get key => 'general';
   @override
-  String get label => 'General';
-  @override
-  String get description => 'No terminal selected';
-  @override
   bool get hasTerminal => false;
 }
 
-/// A logical terminal identity. Labels are deliberately display-only.
+/// The logical terminal identity and the endpoint it connected to.
 @immutable
 final class TerminalChatTarget extends ChatTarget {
   final String editSessionId;
@@ -36,11 +30,6 @@ final class TerminalChatTarget extends ChatTarget {
   final String username;
   final String host;
   final int port;
-  final bool isLocal;
-  @override
-  final String label;
-  @override
-  final String description;
 
   const TerminalChatTarget({
     required this.editSessionId,
@@ -48,9 +37,6 @@ final class TerminalChatTarget extends ChatTarget {
     required this.username,
     required this.host,
     required this.port,
-    required this.isLocal,
-    required this.label,
-    required this.description,
   });
 
   @override
@@ -300,94 +286,52 @@ class ChatConversationStore extends ChangeNotifier {
   final Map<String, ChatSession> _sessions = {
     GeneralChatTarget.instance.key: ChatSession(),
   };
-  Map<String, ChatTarget> _targets = {
-    GeneralChatTarget.instance.key: GeneralChatTarget.instance,
-  };
-  String _selectedKey = GeneralChatTarget.instance.key;
-  int _selectionEpoch = 0;
-  bool _selectionInitialized = false;
+  Set<String> _openKeys = {GeneralChatTarget.instance.key};
+  ChatTarget _activeTarget = GeneralChatTarget.instance;
+  int _focusEpoch = 0;
   bool _disposed = false;
   ChatSession? _listenedSession;
 
   ChatConversationStore() {
-    _listenToSelectedSession();
+    _listenToActiveSession();
   }
 
-  List<ChatTarget> get targets => List.unmodifiable(_targets.values);
-  ChatTarget get selectedTarget => _targets[_selectedKey]!;
-  ChatSession get selectedSession => conversationFor(selectedTarget);
-  int get selectionEpoch => _selectionEpoch;
+  ChatTarget get activeTarget => _activeTarget;
+  ChatSession get activeSession => conversationFor(activeTarget);
+  int get focusEpoch => _focusEpoch;
 
   ChatSession conversationFor(ChatTarget target) {
     if (_disposed) throw StateError('The chat conversation store is closed.');
-    if (!_targets.containsKey(target.key)) {
+    if (!_openKeys.contains(target.key)) {
       throw StateError('The chat target is no longer open.');
     }
     return _sessions.putIfAbsent(target.key, ChatSession.new);
   }
 
-  void select(String key) {
-    if (_disposed || !_targets.containsKey(key)) return;
-    if (key == _selectedKey) {
-      initializeSelection();
-      return;
-    }
-    _selectionInitialized = true;
-    _selectedKey = key;
-    _selectionEpoch++;
-    _sessions.putIfAbsent(key, ChatSession.new);
-    _listenToSelectedSession();
-    notifyListeners();
-  }
-
-  /// Make General an explicit choice when the assistant is first opened with
-  /// no terminal. Later tabs must not silently pull that conversation over.
-  void initializeSelection() {
-    if (_disposed || _selectionInitialized) return;
-    _selectionInitialized = true;
-  }
-
   void reconcile(
     Iterable<TerminalChatTarget> terminals, {
-    TerminalChatTarget? initiallyActive,
+    TerminalChatTarget? active,
   }) {
     if (_disposed) return;
-    final next = <String, ChatTarget>{
-      GeneralChatTarget.instance.key: GeneralChatTarget.instance,
-      for (final target in terminals) target.key: target,
+    _openKeys = {
+      GeneralChatTarget.instance.key,
+      for (final target in terminals) target.key,
     };
-    var changed = !_sameTargets(_targets, next);
-    for (final key in _sessions.keys.toList()) {
-      if (!next.containsKey(key)) {
-        final removed = _sessions.remove(key);
-        if (identical(removed, _listenedSession)) {
-          _listenedSession?.removeListener(_selectedSessionChanged);
-          _listenedSession = null;
-        }
-        removed?.dispose();
-        changed = true;
-      }
-    }
-    _targets = next;
+    final previousKey = _activeTarget.key;
+    _activeTarget = active != null && _openKeys.contains(active.key)
+        ? active
+        : GeneralChatTarget.instance;
 
-    if (!_selectionInitialized) {
-      final preferred = initiallyActive?.key;
-      final provisional = preferred != null && next.containsKey(preferred)
-          ? preferred
-          : GeneralChatTarget.instance.key;
-      if (_selectedKey != provisional) {
-        _selectedKey = provisional;
-        _selectionEpoch++;
-        changed = true;
-      }
-    } else if (!next.containsKey(_selectedKey)) {
-      _selectedKey = GeneralChatTarget.instance.key;
-      _selectionEpoch++;
-      changed = true;
+    // Move the listener before disposing a conversation whose tab closed.
+    _listenToActiveSession();
+    for (final key in _sessions.keys.toList()) {
+      if (!_openKeys.contains(key)) _sessions.remove(key)!.dispose();
     }
-    _sessions.putIfAbsent(_selectedKey, ChatSession.new);
-    _listenToSelectedSession();
-    if (changed) notifyListeners();
+
+    if (_activeTarget.key != previousKey) {
+      _focusEpoch++;
+      notifyListeners();
+    }
   }
 
   void invalidateControllers() {
@@ -396,32 +340,15 @@ class ChatConversationStore extends ChangeNotifier {
     }
   }
 
-  static bool _sameTargets(
-    Map<String, ChatTarget> oldTargets,
-    Map<String, ChatTarget> newTargets,
-  ) {
-    if (!listEquals(oldTargets.keys.toList(), newTargets.keys.toList())) {
-      return false;
-    }
-    for (final key in oldTargets.keys) {
-      final old = oldTargets[key]!;
-      final next = newTargets[key]!;
-      if (old.label != next.label || old.description != next.description) {
-        return false;
-      }
-    }
-    return true;
+  void _listenToActiveSession() {
+    final chat = activeSession;
+    if (identical(chat, _listenedSession)) return;
+    _listenedSession?.removeListener(_activeSessionChanged);
+    _listenedSession = chat;
+    chat.addListener(_activeSessionChanged);
   }
 
-  void _listenToSelectedSession() {
-    final selected = _sessions[_selectedKey];
-    if (identical(selected, _listenedSession)) return;
-    _listenedSession?.removeListener(_selectedSessionChanged);
-    _listenedSession = selected;
-    _listenedSession?.addListener(_selectedSessionChanged);
-  }
-
-  void _selectedSessionChanged() {
+  void _activeSessionChanged() {
     if (!_disposed) notifyListeners();
   }
 
@@ -429,13 +356,13 @@ class ChatConversationStore extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _listenedSession?.removeListener(_selectedSessionChanged);
+    _listenedSession?.removeListener(_activeSessionChanged);
     _listenedSession = null;
     for (final session in _sessions.values) {
       session.dispose();
     }
     _sessions.clear();
-    _targets = const {};
+    _openKeys = const {};
     super.dispose();
   }
 }
