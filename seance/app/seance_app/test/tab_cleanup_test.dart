@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seance_app/app_state.dart';
 import 'package:seance_app/services/app_services.dart';
+import 'package:seance_app/services/chat_session.dart';
 import 'package:seance_app/services/managed_remote_file.dart';
 import 'package:seance_app/services/xterm_engine.dart';
 import 'package:seance_core/seance_core.dart';
@@ -130,6 +131,7 @@ void main() {
     expect(shown, [same(report)]);
     expect(state.tabs, isEmpty);
     expect(state.activeTabId, isNull);
+    expect(state.chats.activeTarget, GeneralChatTarget.instance);
     expect(tab.session, isNull);
     expect(tab.retainedLocalCopies, isEmpty);
     expect(transport.closeCalls, 1);
@@ -170,6 +172,30 @@ void main() {
   });
 
   test(
+    'closing the active tab restores the fallback tab conversation',
+    () async {
+      final first = terminal(
+        'first',
+        transport: _RecordingTransport(XtermTerminalEngine()),
+      );
+      final second = terminal(
+        'second',
+        transport: _RecordingTransport(XtermTerminalEngine()),
+      );
+      state.tabs.addAll([first, second]);
+      state.focusTab(first.id);
+      final firstChat = state.chat..updateDraft('first draft');
+      state.focusTab(second.id);
+
+      await state.closeTab(second.id);
+
+      expect(state.activeTabId, first.id);
+      expect(state.chat, same(firstChat));
+      expect(state.chat.draft, 'first draft');
+    },
+  );
+
+  test(
     'closing an inactive tab revokes chat before transport cleanup',
     () async {
       final closeGate = Completer<void>();
@@ -188,17 +214,13 @@ void main() {
       state.focusTab(other.id);
       final target = state.chatTargetFor(old);
       final conversation = state.chats.conversationFor(target);
-      state.chats.select(target.key);
       final turn = conversation.addUserMessage('pending');
 
       final closing = state.closeTab(old.id);
       try {
         await pumpEventQueue();
         expect(state.activeTabId, other.id);
-        expect(
-          state.chats.targets.any((chat) => chat.key == target.key),
-          isFalse,
-        );
+        expect(() => state.chats.conversationFor(target), throwsStateError);
         expect(conversation.isCurrentTurn(turn), isFalse);
       } finally {
         closeGate.complete();
@@ -226,7 +248,6 @@ void main() {
       state.focusTab(other.id);
       final target = state.chatTargetFor(old);
       final conversation = state.chats.conversationFor(target);
-      state.chats.select(target.key);
       final turn = conversation.addUserMessage('pending');
       state.servers.add(server('server').copyWith(host: 'changed.example.com'));
 
@@ -234,10 +255,7 @@ void main() {
       try {
         await pumpEventQueue();
         expect(state.activeTabId, other.id);
-        expect(
-          state.chats.targets.any((chat) => chat.key == target.key),
-          isFalse,
-        );
+        expect(() => state.chats.conversationFor(target), throwsStateError);
         expect(conversation.isCurrentTurn(turn), isFalse);
       } finally {
         closeGate.complete();

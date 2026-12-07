@@ -8,7 +8,7 @@ import '../main.dart';
 import '../services/chat_session.dart';
 import '../theme.dart' show SeanceTheme;
 
-/// The assistant view over explicitly selected, isolated conversations.
+/// Shows the assistant conversation for the terminal in the main pane.
 class ChatSidebar extends StatefulWidget {
   const ChatSidebar({super.key});
 
@@ -21,12 +21,6 @@ class _ChatSidebarState extends State<ChatSidebar> {
   final _scroll = ScrollController();
   ChatSession? _draftSession;
   bool _bindingDraft = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    AppScope.of(context).chats.initializeSelection();
-  }
 
   @override
   void dispose() {
@@ -105,35 +99,30 @@ class _ChatSidebarState extends State<ChatSidebar> {
     // Everything target-dependent is captured before provider/search creation
     // can yield. Focus changes cannot redirect this turn afterward.
     final store = state.chats;
-    final target = store.selectedTarget;
-    final chat = store.conversationFor(target);
+    final chat = store.activeSession;
+    // A tab switch may have happened before the composer could rebuild.
+    if (!identical(_draftSession, chat)) return;
     final text = chat.draft.trim();
     if (text.isEmpty || chat.sending) return;
-    final selectionEpoch = store.selectionEpoch;
-    final terminal = target is TerminalChatTarget
-        ? state.sessionForChatTarget(target)
-        : null;
+    final focusEpoch = store.focusEpoch;
+    final terminal = state.activeSession;
     final context = terminal != null && state.includeTerminalContext
         ? terminal.engine.recentText(maxLines: 200)
         : null;
     final targetDescription = terminal == null
         ? null
         : terminal.isLocal
-        ? 'a local shell — ${target.description}'
-        : target.description;
+        ? 'a local shell — ${terminal.displayTarget}'
+        : terminal.displayTarget;
     late final int turn;
     void paste(String command) {
       if (!chat.isCurrentTurn(turn) ||
-          store.selectionEpoch != selectionEpoch ||
+          store.focusEpoch != focusEpoch ||
           terminal == null ||
-          !identical(
-            state.sessionForChatTarget(target as TerminalChatTarget),
-            terminal,
-          ) ||
-          !identical(state.tabById(terminal.id), terminal) ||
+          !identical(state.activeSession, terminal) ||
           !terminal.isConnected) {
         throw StateError(
-          'The selected terminal changed or disconnected before the command '
+          'The active terminal changed or disconnected before the command '
           'could be placed. Nothing was pasted.',
         );
       }
@@ -188,14 +177,14 @@ class _ChatSidebarState extends State<ChatSidebar> {
     return ListenableBuilder(
       listenable: state.chats,
       builder: (context, _) {
-        final target = state.chats.selectedTarget;
-        final chat = state.chats.selectedSession;
+        final target = state.chats.activeTarget;
+        final chat = state.chats.activeSession;
         final entries = chat.entries;
         _bindDraft(chat);
         return SafeArea(
           child: Column(
             children: [
-              _header(context, state, target, chat),
+              _header(context, chat),
               const Divider(height: 1),
               Expanded(
                 child: entries.isEmpty
@@ -229,69 +218,23 @@ class _ChatSidebarState extends State<ChatSidebar> {
     );
   }
 
-  Widget _header(
-    BuildContext context,
-    AppState state,
-    ChatTarget target,
-    ChatSession chat,
-  ) {
+  Widget _header(BuildContext context, ChatSession chat) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.auto_awesome,
-                size: 20,
-                color: FamilyPalette.of(context).glyph(FamilyHue.purple),
-              ),
-              const SizedBox(width: 8),
-              Text('Assistant', style: Theme.of(context).textTheme.titleMedium),
-              const Spacer(),
-              IconButton(
-                tooltip: 'New chat',
-                icon: const Icon(Icons.refresh),
-                onPressed: chat.isEmpty && chat.draft.isEmpty
-                    ? null
-                    : chat.reset,
-              ),
-            ],
+          Icon(
+            Icons.auto_awesome,
+            size: 20,
+            color: FamilyPalette.of(context).glyph(FamilyHue.purple),
           ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            key: ValueKey('assistant.target.${target.key}'),
-            initialValue: target.key,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Conversation target',
-              border: OutlineInputBorder(),
-              isDense: true,
-            ),
-            items: [
-              for (final option in state.chats.targets)
-                DropdownMenuItem(
-                  value: option.key,
-                  child: Text(
-                    option.hasTerminal
-                        ? '${option.label} — ${option.description}'
-                        : option.label,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (key) {
-              if (key != null) state.chats.select(key);
-            },
-          ),
-          const SizedBox(height: 4),
-          Text(
-            target.hasTerminal
-                ? 'Selected: ${target.description}'
-                : 'General: no terminal is selected. Commands cannot be '
-                      'placed in a prompt.',
-            style: Theme.of(context).textTheme.bodySmall,
+          const SizedBox(width: 8),
+          Text('Assistant', style: Theme.of(context).textTheme.titleMedium),
+          const Spacer(),
+          IconButton(
+            tooltip: 'New chat',
+            icon: const Icon(Icons.refresh),
+            onPressed: chat.isEmpty && chat.draft.isEmpty ? null : chat.reset,
           ),
         ],
       ),
@@ -513,12 +456,11 @@ class _ChatEmpty extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               hasTerminal
-                  ? 'Ask about the selected terminal, draft a command for its '
+                  ? 'Ask about the active terminal, draft a command for its '
                         'prompt, or search the web. Commands are never run '
                         'automatically.'
-                  : 'Ask a general question or search the web. Select an open '
-                        'terminal above to share its output or place a command '
-                        'in its prompt.',
+                  : 'Ask a general question or search the web. Open a terminal '
+                        'tab to share its output or draft a command for its prompt.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

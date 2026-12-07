@@ -104,7 +104,7 @@ class _State extends ChangeNotifier implements AppState {
   @override
   final ChatConversationStore chats = ChatConversationStore();
   @override
-  ChatSession get chat => chats.selectedSession;
+  ChatSession get chat => chats.activeSession;
   @override
   int get llmConfigVersion => 0;
   @override
@@ -118,20 +118,15 @@ class _State extends ChangeNotifier implements AppState {
     username: 'user',
     host: '${session.endpoint}.example',
     port: 22,
-    isLocal: false,
-    label: session.endpoint,
-    description: session.endpoint,
   );
-  @override
-  TerminalChatTarget chatTargetFor(TerminalSession session) =>
-      targetFor(session as _Session);
-  @override
-  TerminalSession? sessionForChatTarget(TerminalChatTarget target) => terminals
-      .where((session) => targetFor(session).key == target.key)
-      .firstOrNull;
-  @override
-  TerminalSession? tabById(String? id) =>
-      terminals.where((session) => session.id == id).firstOrNull;
+  void focusTerminal(_Session? terminal) {
+    activeSession = terminal;
+    chats.reconcile(
+      terminals.map(targetFor),
+      active: terminal == null ? null : targetFor(terminal),
+    );
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -148,11 +143,7 @@ void main() {
     first = _Session('first');
     second = _Session('second');
     state.terminals.addAll([first, second]);
-    state.activeSession = first;
-    state.chats.reconcile([
-      state.targetFor(first),
-      state.targetFor(second),
-    ], initiallyActive: state.targetFor(first));
+    state.focusTerminal(first);
     firstInput = [];
     secondInput = [];
     first.engine.userInput.listen(
@@ -188,13 +179,9 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> select(WidgetTester tester, String label) async {
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+  Future<void> focus(WidgetTester tester, _Session? terminal) async {
+    state.focusTerminal(terminal);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.textContaining(label).last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
   }
 
   testWidgets('a remounted sidebar stages into the current turn target', (
@@ -206,10 +193,9 @@ void main() {
     expect(firstInput, ['pwd']);
 
     await tester.pumpWidget(const SizedBox());
-    state.activeSession = second;
+    state.focusTerminal(second);
     await mount(tester);
-    expect(state.chats.selectedTarget.key, state.targetFor(first).key);
-    await select(tester, 'second');
+    expect(state.chats.activeTarget.key, state.targetFor(second).key);
     await send(tester, 'second turn');
     await tester.pumpAndSettle();
 
@@ -217,7 +203,7 @@ void main() {
     expect(firstInput, ['pwd']);
     expect(secondInput, ['pwd']);
     expect(state.chat.entries, hasLength(2));
-    state.chats.select(state.targetFor(first).key);
+    await focus(tester, first);
     expect(state.chat.entries, hasLength(2));
   });
 
@@ -234,8 +220,7 @@ void main() {
     await tester.pump();
     final newReply = Completer<ChatTurn>();
     state.services.provider.pending = newReply;
-    state.activeSession = second;
-    await select(tester, 'second');
+    await focus(tester, second);
     await send(tester, 'new turn');
     expect(state.services.provider.requests, 2);
 
@@ -268,9 +253,9 @@ void main() {
   ) async {
     await mount(tester);
     await tester.enterText(find.byType(TextField), 'first draft');
-    await select(tester, 'second');
+    await focus(tester, second);
     await tester.enterText(find.byType(TextField), 'second draft');
-    await select(tester, 'first');
+    await focus(tester, first);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'first draft',
@@ -282,12 +267,12 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'first draft',
     );
-    await select(tester, 'second');
+    await focus(tester, second);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'second draft',
     );
-    await select(tester, 'first');
+    await focus(tester, first);
     await tester.tap(find.byTooltip('New chat'));
     await tester.pump();
     expect(
@@ -300,12 +285,12 @@ void main() {
     tester,
   ) async {
     await mount(tester);
-    await select(tester, 'General');
+    await focus(tester, null);
     final chip = tester.widget<FilterChip>(
       find.widgetWithText(FilterChip, 'Include terminal output'),
     );
     expect(chip.onSelected, isNull);
-    expect(find.textContaining('no terminal is selected'), findsOneWidget);
+    expect(find.textContaining('Open a terminal tab'), findsOneWidget);
 
     await send(tester, 'general question');
     await tester.pumpAndSettle();
@@ -322,13 +307,13 @@ void main() {
     state.services.provider.pending = reply;
     await mount(tester);
     await send(tester, 'question for first');
-    await select(tester, 'second');
+    await focus(tester, second);
 
     reply.complete(const ChatTurn(text: 'answer for first'));
     await tester.pumpAndSettle();
     expect(state.chat.entries, isEmpty);
 
-    await select(tester, 'first');
+    await focus(tester, first);
     expect(state.chat.entries.map((entry) => entry.text), [
       'question for first',
       'answer for first',
@@ -340,8 +325,8 @@ void main() {
     state.services.provider.pending = reply;
     await mount(tester);
     await send(tester, 'late command');
-    await select(tester, 'second');
-    await select(tester, 'first');
+    await focus(tester, second);
+    await focus(tester, first);
 
     reply.complete(
       const ChatTurn(
@@ -407,11 +392,7 @@ void main() {
       (bytes) => replacementInput.add(utf8.decode(bytes)),
     );
     state.terminals[0] = replacement;
-    state.activeSession = replacement;
-    state.chats.reconcile([
-      state.targetFor(replacement),
-      state.targetFor(second),
-    ], initiallyActive: state.targetFor(replacement));
+    await focus(tester, replacement);
 
     reply.complete(
       const ChatTurn(
