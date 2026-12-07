@@ -15,7 +15,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Rasterizes SVG badge images (badge_image.dart).
-  flutter_svg: ^2.3.0
+  flutter_svg: ^2.5.1
   intl: ^0.20.3
 
 dev_dependencies:

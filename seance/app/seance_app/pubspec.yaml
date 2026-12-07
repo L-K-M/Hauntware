@@ -90,7 +90,7 @@ dependencies:
   # Hashes managed local edits without loading them into memory.
   crypto: ^3.0.6
   # Local-file drops on desktop (and Android drag/drop where the OS provides it).
-  desktop_drop: ^0.8.0
+  desktop_drop: ^0.8.4
   # Opens a downloaded cache file with the platform's associated application.
   open_file: ^4.0.0
   # Native share sheets for exported remote files.
@@ -115,7 +115,7 @@ dependencies:
   posix: ^6.5.0
   # Rasterizes an SVG picked as a server badge image; the engine's own codecs
   # read only bitmaps (lib/services/badge_image.dart).
-  flutter_svg: ^2.3.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   # Mock network lifetimes at the AppServices boundary.
