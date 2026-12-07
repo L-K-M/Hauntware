@@ -6,7 +6,7 @@ description: >-
   every product keeps its own entries (Seance still keeps its own
   manager); and the device-local app lock with its Settings switch and
   its device authentication over local_auth.
-version: 1.9.5
+version: 1.9.6
 publish_to: none
 
 environment:

@@ -190,7 +190,7 @@ packages:
       path: "../ghost_ui"
       relative: true
     source: path
-    version: "1.9.5"
+    version: "1.9.6"
   hooks:
     dependency: transitive
     description:
@@ -477,7 +477,7 @@ packages:
       path: "../../../seance/packages/seance_protocol"
       relative: true
     source: path
-    version: "1.9.5"
+    version: "1.9.6"
   sky_engine:
     dependency: transitive
     description: flutter

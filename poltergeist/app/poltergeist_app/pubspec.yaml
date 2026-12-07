@@ -1,7 +1,7 @@
 name: poltergeist_app
 description: Poltergeist cross-platform file transfer client.
 publish_to: none
-version: 1.9.5+1090599
+version: 1.9.6+1090699
 
 environment:
   sdk: ^3.12.0
