@@ -51,7 +51,7 @@ build_android() {
   cp "$app/build/app/outputs/flutter-apk/app-$mode.apk" "$destination"
   echo "Built $destination"
   if $install; then
-    install_apk_on_device "$destination"
+    install_apk_on_device "$destination" 'scripts/build.sh android --install'
   fi
 }
 
