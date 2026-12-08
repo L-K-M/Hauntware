@@ -23,6 +23,10 @@
 
 ### Changed
 
+- The products' `scripts/build.sh apk --install` names the attached Android
+  devices when it cannot choose one: several ready devices, or an
+  `ANDROID_SERIAL` that is not ready, are listed with their models, and the
+  command to rerun with `ANDROID_SERIAL` is printed.
 - Settings on Android works alike across the suite. Poltergeist's gear
   opens Settings as a full screen with the desktop window's tabs, so its
   sync account is in Settings, as Séance's is. In Klabautermann,

@@ -16,7 +16,17 @@ detect_android_sdk() {
   return 1
 }
 
-# install_apk_on_device APK
+# Prints what `adb devices -l` reports under a heading, so a failed choice
+# names the devices instead of leaving the reader to run adb by hand.
+list_devices() {
+  local adb="$1" heading="$2" listing
+  listing="$("$adb" devices -l 2>/dev/null | sed -e '1d' -e '/^[[:space:]]*$/d')" || listing=""
+  [[ -n "$listing" ]] || return 0
+  echo "$heading" >&2
+  printf '%s\n' "$listing" | sed 's/^/   /' >&2
+}
+
+# install_apk_on_device APK [RERUN_COMMAND]
 #
 # Installs APK, replacing an installed copy, on the one ready device that
 # `adb devices` lists, through the SDK's adb or else the adb on PATH.
@@ -24,12 +34,16 @@ detect_android_sdk() {
 # connected the install is skipped and the call succeeds. It fails when
 # adb is missing or fails, every listed device is unauthorized or offline,
 # several devices are ready, or the ANDROID_SERIAL device is not ready.
+# A failed choice prints what `adb devices -l` reports and, after
+# ANDROID_SERIAL=<serial>, RERUN_COMMAND: the caller's own command line,
+# which defaults to the products' `scripts/build.sh apk --install`.
 #
 # Sets ANDROID_INSTALL_RESULT for a summary line: "installed -> <serial>",
 # "install skipped (...)" or "install FAILED (...)".
 # shellcheck disable=SC2034  # ANDROID_INSTALL_RESULT is the caller's to read
 install_apk_on_device() {
-  local apk="$1" adb=adb sdk devices serial state selected="" ready=0 unready=0
+  local apk="$1" adb=adb sdk devices serial state selected="" first_ready="" ready=0 unready=0
+  local rerun="${2:-scripts/build.sh apk --install}"
   ANDROID_INSTALL_RESULT=""
 
   if sdk="$(detect_android_sdk)" && [[ -x "$sdk/platform-tools/adb" ]]; then
@@ -51,6 +65,7 @@ install_apk_on_device() {
     [[ -z "${ANDROID_SERIAL:-}" || "$serial" == "$ANDROID_SERIAL" ]] || continue
     if [[ "$state" == device ]]; then
       selected="$serial"
+      [[ -n "$first_ready" ]] || first_ready="$serial"
       ready=$((ready + 1))
     else
       unready=$((unready + 1))
@@ -60,13 +75,17 @@ install_apk_on_device() {
   if [[ $ready -eq 0 ]]; then
     if [[ -n "${ANDROID_SERIAL:-}" || $unready -gt 0 ]]; then
       echo "!! no ready Android device${ANDROID_SERIAL:+ matches ANDROID_SERIAL=$ANDROID_SERIAL}; enable and authorize USB debugging, or reconnect the device" >&2
+      list_devices "$adb" 'adb devices -l reports:'
       ANDROID_INSTALL_RESULT="install FAILED (device not ready)"; return 1
     fi
     echo ".. no Android device connected; $apk was not installed"
     ANDROID_INSTALL_RESULT="install skipped (no connected device)"; return 0
   fi
   if [[ $ready -gt 1 ]]; then
-    echo "!! $ready Android devices are connected; set ANDROID_SERIAL to one serial from adb devices" >&2
+    echo "!! $ready Android devices are connected:" >&2
+    list_devices "$adb" 'adb devices -l reports:'
+    echo "   Set ANDROID_SERIAL to choose one, for example:" >&2
+    echo "   ANDROID_SERIAL=$first_ready $rerun" >&2
     ANDROID_INSTALL_RESULT="install FAILED (several devices)"; return 1
   fi
 
