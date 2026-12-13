@@ -90,7 +90,7 @@ dependencies:
   # Hashes managed local edits without loading them into memory.
   crypto: ^3.0.6
   # Local-file drops on desktop (and Android drag/drop where the OS provides it).
-  desktop_drop: ^0.8.0
+  desktop_drop: ^0.8.4
   # Opens a downloaded cache file with the platform's associated application.
   open_file: ^4.0.0
   # Native share sheets for exported remote files.
