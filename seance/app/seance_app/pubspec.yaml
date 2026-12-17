@@ -85,7 +85,7 @@ dependencies:
   package_info_plus: ^10.2.2
   # Streams Android document-provider selections through a cached file instead
   # of requiring a stable filesystem path or loading the whole file into Dart.
-  file_picker: ^13.3.3
+  file_picker: ^13.4.1
   cross_file: ^0.3.5+4
   # Hashes managed local edits without loading them into memory.
   crypto: ^3.0.6
@@ -115,7 +115,7 @@ dependencies:
   posix: ^6.5.0
   # Rasterizes an SVG picked as a server badge image; the engine's own codecs
   # read only bitmaps (lib/services/badge_image.dart).
-  flutter_svg: ^2.3.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   # Mock network lifetimes at the AppServices boundary.

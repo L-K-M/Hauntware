@@ -14,7 +14,7 @@ environment:
 dependencies:
   # The executable picker behind Add editor on Linux and Windows. Each app
   # pins the exact version in its own pubspec; this range admits both.
-  file_picker: ^13.3.3
+  file_picker: ^13.4.1
   flutter:
     sdk: flutter
 
