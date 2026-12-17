@@ -21,10 +21,10 @@ dependencies:
   desktop_drop: 0.8.0
   # The native executable picker behind Open With ▸ Other… on
   # Windows/Linux (06 §4.3); macOS uses the poltergeist/files channel.
-  file_picker: 13.3.3
+  file_picker: 13.4.1
   # SVG rasterization for imported server-badge images (the mark picker's
   # image tab; the same use Séance's badge_image port makes of it).
-  flutter_svg: 2.3.0
+  flutter_svg: 2.5.1
   flutter:
     sdk: flutter
   flutter_localizations:
