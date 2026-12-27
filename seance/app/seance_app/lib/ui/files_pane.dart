@@ -928,6 +928,9 @@ class _RemoteBrowserState extends State<_RemoteBrowser> {
 
   Future<void> _pickUploadFolder() async {
     try {
+      // The replacement returns a content URI on Android, which the pane's
+      // file access cannot read.
+      // ignore: deprecated_member_use
       final path = await FilePicker.getDirectoryPath(
         dialogTitle: 'Choose a folder to upload',
       );
@@ -1501,6 +1504,8 @@ class _RemoteBrowserState extends State<_RemoteBrowser> {
 
   Future<void> _downloadRemoteEntries(Iterable<RemoteFileEntry> entries) async {
     try {
+      // A path, not a content URI: see [_pickUploadFolder].
+      // ignore: deprecated_member_use
       final path = await FilePicker.getDirectoryPath(
         dialogTitle: 'Choose a download destination',
       );

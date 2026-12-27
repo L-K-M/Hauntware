@@ -764,6 +764,9 @@ class _WorkspaceShellState extends State<WorkspaceShell>
     if (kIsWeb) return null;
     return switch (defaultTargetPlatform) {
       TargetPlatform.macOS || TargetPlatform.linux || TargetPlatform.windows =>
+        // The panes work with paths; on the desktop the replacement only
+        // wraps this one in a URI.
+        // ignore: deprecated_member_use
         (title) => FilePicker.getDirectoryPath(dialogTitle: title),
       _ => null,
     };

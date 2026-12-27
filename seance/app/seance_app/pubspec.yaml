@@ -77,7 +77,7 @@ dependencies:
   ghost_licenses:
     path: ../../../planchette/packages/ghost_licenses
   # Optional device-local gate; OS biometrics with device passcode fallback.
-  local_auth: ^3.0.2
+  local_auth: ^3.0.4
   path_provider: ^2.1.7
   # The running app version, compared against the latest GitHub release to
   # offer an update notification. Nothing downloads until the user chooses
