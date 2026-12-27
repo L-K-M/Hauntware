@@ -11,8 +11,11 @@
 #         usr/share/...         desktop entry and icons
 #           |  flatpak_stage_deb: /usr -> /app, desktop and icon renamed
 #           v  to the app id
-#   $work/stage  ->  flatpak_build: flatpak-builder, then the smoke check
-#                    inside the built sandbox
+#   $work/stage  <-  flatpak_add_metainfo: AppStream metadata with the
+#           |        .deb's version
+#           v
+#   flatpak_build: flatpak-builder, then the smoke check inside the built
+#   sandbox
 
 # The Flathub runtimes this pulls (org.gnome.Sdk and the GL extension,
 # ~2 GB) make the bundle the longest step of a CI job. Keep the flatpak
@@ -91,6 +94,18 @@ flatpak_stage_deb() {
     mkdir -p "$work/stage/share/icons/hicolor/256x256/apps"
     cp "$icon" "$work/stage/share/icons/hicolor/256x256/apps/$app_id.${icon##*.}"
   fi
+}
+
+# Adds the AppStream metadata <template> to <work>/stage with the .deb's
+# version, without its Debian revision. Software centers and `flatpak list`
+# read the version from there.
+flatpak_add_metainfo() {
+  local deb="$1" work="$2" template="$3" version
+  [ -f "$template" ] || die "AppStream metadata not found: $template"
+  version="$(dpkg-deb -f "$deb" Version)"
+  mkdir -p "$work/stage/share/metainfo"
+  sed -e "s|@VERSION@|${version%-*}|" -e "s|@DATE@|$(date -u +%F)|" "$template" \
+    > "$work/stage/share/metainfo/$(basename "$template")"
 }
 
 # ZFS publishes O_TMPFILE inodes by waiting for a pool transaction per

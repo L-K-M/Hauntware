@@ -563,6 +563,47 @@ flatpak_build "$2" "$3" https://example.test/flathub.flatpakrepo
         },
       );
 
+      test('adds the metadata with the version and the date', () async {
+        final deb = _buildDeb(sandbox, version: '1.2.3-1');
+        final work = p.join(sandbox.path, 'work');
+        final template = File(p.join(sandbox.path, '$appId.metainfo.xml'))
+          ..writeAsStringSync('<release version="@VERSION@" date="@DATE@"/>');
+
+        final result = await _addMetainfo(deb, work, template.path);
+
+        expect(result.exitCode, 0, reason: result.stderr as String);
+        expect(
+          File(
+            p.join(work, 'stage/share/metainfo/$appId.metainfo.xml'),
+          ).readAsStringSync(),
+          matches(
+            RegExp(r'^<release version="1\.2\.3" date="\d{4}-\d\d-\d\d"/>$'),
+          ),
+        );
+      });
+
+      for (final product in [
+        'klabautermann',
+        'planchette',
+        'poltergeist',
+        'seance',
+      ]) {
+        test('$product has metadata for its app id', () {
+          final flatpak = p.join(findRepositoryRoot().path, product, 'flatpak');
+          final id = p.basenameWithoutExtension(
+            Directory(flatpak)
+                .listSync()
+                .map((file) => file.path)
+                .singleWhere((path) => path.endsWith('.yml')),
+          );
+          final metainfo = File(
+            p.join(flatpak, '$id.metainfo.xml'),
+          ).readAsStringSync();
+          expect(metainfo, contains('<id>$id</id>'));
+          expect(metainfo, contains('>$id.desktop</launchable>'));
+        });
+      }
+
       test('refuses a .deb that ships paths outside /usr', () async {
         final deb = _buildDeb(sandbox, extra: 'etc/demo.conf');
 
@@ -609,13 +650,25 @@ Future<ProcessResult> _stage(String deb, String work, String appId) =>
       appId,
     ]);
 
+Future<ProcessResult> _addMetainfo(String deb, String work, String template) =>
+    Process.run('bash', [
+      '-c',
+      r'die() { echo "die: $*" >&2; exit 1; }; source "$1"; '
+          r'flatpak_add_metainfo "$2" "$3" "$4"',
+      '_',
+      _repackScript,
+      deb,
+      work,
+      template,
+    ]);
+
 /// Bundled notices quote shebangs, as Flutter's NOTICES does.
 const _notices = 'tool\n\nRun it with #!/usr/bin/env bash.\n';
 
 /// A .deb laid out like the products' packagers write them: a wrapper on
 /// PATH, the bundle under /usr/lib, a desktop entry, an icon named after
 /// the binary and the doc directory. [extra] adds one file outside /usr.
-String _buildDeb(Directory sandbox, {String? extra}) {
+String _buildDeb(Directory sandbox, {String? extra, String version = '1.0.0'}) {
   final root = p.join(sandbox.path, 'debroot');
   void write(String relative, String contents) => File(p.join(root, relative))
     ..createSync(recursive: true)
@@ -623,7 +676,7 @@ String _buildDeb(Directory sandbox, {String? extra}) {
 
   write(
     'DEBIAN/control',
-    'Package: demo\nVersion: 1.0.0\nArchitecture: amd64\n'
+    'Package: demo\nVersion: $version\nArchitecture: amd64\n'
         'Maintainer: Demo <demo@example.com>\nDescription: Demo\n',
   );
   write('usr/bin/demo', '#!/bin/sh\nexec /usr/lib/demo/demo_app "\$@"\n');

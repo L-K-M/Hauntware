@@ -4,6 +4,8 @@
 
 - Each app also ships as an `.rpm` for Fedora and openSUSE. It installs
   the same files as the `.deb` and is not signed.
+- The Flatpaks carry their descriptions and versions, so software
+  centers and `flatpak list` show them.
 - Settings, window state and other app data files are written
   through a shared atomic writer that fsyncs the file and its
   directory and writes through symbolic links, so a power loss is less

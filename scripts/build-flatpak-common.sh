@@ -51,6 +51,7 @@ build_flatpak_main() {
   # shellcheck source=SCRIPTDIR/flatpak-repack.sh
   source "$ROOT/../scripts/flatpak-repack.sh"
   flatpak_stage_deb "$DEB" "$WORK" "$APP_ID"
+  flatpak_add_metainfo "$DEB" "$WORK" "$ROOT/flatpak/$APP_ID.metainfo.xml"
   flatpak_build "$WORK" "$MANIFEST" "$FLATHUB_REPO"
 
   BUNDLE="$ROOT/dist/$ASSET_STEM-linux-x64.flatpak"
