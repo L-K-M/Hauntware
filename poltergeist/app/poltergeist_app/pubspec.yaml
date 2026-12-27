@@ -21,7 +21,7 @@ dependencies:
   desktop_drop: 0.8.0
   # The native executable picker behind Open With ▸ Other… on
   # Windows/Linux (06 §4.3); macOS uses the poltergeist/files channel.
-  file_picker: 13.4.1
+  file_picker: 13.6.3
   # SVG rasterization for imported server-badge images (the mark picker's
   # image tab; the same use Séance's badge_image port makes of it).
   flutter_svg: 2.5.1
@@ -35,14 +35,14 @@ dependencies:
   flutter_secure_storage: 10.3.4
   # The app lock's device authentication prompt (cred-05); the same pin
   # Klabautermann and Séance use.
-  local_auth: 3.0.2
+  local_auth: 3.0.4
   intl: 0.20.3
   macos_window_utils: 1.9.1
   # The running build's version for the D19 update check (07 §3.10) —
   # version-matched to Séance's lock.
   package_info_plus: 10.2.2
   path: 1.9.1
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   # Applies owner-only mode bits to path-bearing local audit files.
   posix: 6.5.4
   # Share the editor and document layer directly; no host-owned fork.
@@ -109,7 +109,7 @@ dev_dependencies:
     path: ../../../tool/l10n_contract
   # MockClient for the update-check request-shape test (01 §6's pinned
   # egress contract); test-only, nothing shipped.
-  http: 1.6.0
+  http: 1.7.0
   fake_async: 1.3.3
   # flutter drive + the binding for the tier-B profile benchmark suites
   # (integration_test/perf/); app-side use only, nothing shipped.
