@@ -44,3 +44,6 @@ cfff9d0cc5809f0f651808d26d1280362b518741:klabautermann/packages/klabautermann_co
 # tests (a ps row and a cron line the masker must hide). No credential.
 db5b4b340fdfe20ae46ac0affae7d1d114aed8e7:klabautermann/packages/klabautermann_core/test/logs/host_queries_test.dart:curl-auth-user:390
 db5b4b340fdfe20ae46ac0affae7d1d114aed8e7:klabautermann/packages/klabautermann_core/test/logs/host_queries_test.dart:curl-auth-user:479
+# The same kind of synthetic `curl -u admin:hunter2` sample, in a design
+# review's list of command lines the masker must leave alone. No credential.
+7ce0521ea1ab073243d234b304c6d2f5161f8c47:docs/design/klabautermann/review-2026-11/r7-ui-panels.md:curl-auth-user:42
