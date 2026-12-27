@@ -23,7 +23,7 @@ dependencies:
   # The OS authentication prompt behind LocalDeviceAuthenticator
   # (device_authenticator.dart). Each app pins the exact version in its
   # own pubspec, as with flutter_secure_storage.
-  local_auth: ^3.0.2
+  local_auth: ^3.0.4
   # The app lock section's toast (showTopToast).
   ghost_ui:
     path: ../ghost_ui
