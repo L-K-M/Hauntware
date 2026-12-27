@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Releases include an `.rpm` for Fedora and openSUSE, with the same files
+  as the `.deb`.
 - The app lock's switch, "Require device authentication", moved from
   Settings > Safety to Settings > General, where Séance and Poltergeist
   have it. The phone's home screen is titled Klabautermann instead of

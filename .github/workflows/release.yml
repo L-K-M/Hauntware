@@ -554,10 +554,11 @@ jobs:
             target: android
             build: apk --release
             files: planchette-android.apk
-          # The .deb, AppImage and Flatpak ride along with the plain bundle
-          # (four assets); the .deb keeps its versioned Debian filename, hence the
-          # glob. x64 only: Flutter publishes no linux-arm64 host artifacts
-          # (releases_linux.json is x64-only), so an arm runner can't build it.
+          # The .deb, .rpm, AppImage and Flatpak ride along with the plain
+          # bundle (five assets); the .deb and .rpm keep their versioned
+          # filenames, hence the globs. x64 only: Flutter publishes no
+          # linux-arm64 host artifacts (releases_linux.json is x64-only), so an
+          # arm runner can't build it.
           - os: ubuntu-latest
             target: linux
             build: linux --release
@@ -565,6 +566,7 @@ jobs:
             files: |
               planchette-linux-x64.tar.gz
               planchette_*.deb
+              planchette-*.x86_64.rpm
               planchette-linux-x64.AppImage
           - os: macos-latest
             target: macos
@@ -617,7 +619,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
           libsecret-1-dev libjsoncpp-dev imagemagick file
-          dpkg-dev binutils xvfb xdotool squashfs-tools
+          dpkg-dev binutils rpm xvfb xdotool squashfs-tools
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2 (SHA-pinned)
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -695,7 +697,7 @@ jobs:
         run: python "$GITHUB_WORKSPACE/scripts/test-desktop-launch.py" build/windows/x64/runner/Release/planchette.exe --title '^Untitled . Planchette$'
       # Stage each platform's product under its release asset name: product +
       # platform, no version (the release page already carries the version) —
-      # except the .deb, whose filename is Debian's versioned convention.
+      # except the .deb and .rpm, whose filenames are versioned by convention.
       # Planchette is ASCII, so unlike Séance no post-build bundle rename is
       # needed anywhere.
       - name: Package
@@ -748,6 +750,15 @@ jobs:
               7z a -bd planchette-windows-x64.zip planchette-windows-x64
               ;;
           esac
+      # The .rpm repacks the .deb. Fedora and openSUSE install it in clean
+      # containers before it ships.
+      - name: RPM package
+        if: matrix.target == 'linux'
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh planchette_*.deb .
+          scripts/test-rpm.sh planchette-*.rpm
       # What users download must carry its third-party notices.
       - name: Verify bundled notices
         shell: bash
@@ -1030,10 +1041,11 @@ jobs:
             target: android
             build: apk --release
             files: seance-android.apk
-          # The .deb, AppImage and Flatpak ride along with the plain bundle
-          # (four assets); the .deb keeps its versioned Debian filename, hence the
-          # glob. x64 only: Flutter publishes no linux-arm64 host artifacts
-          # (releases_linux.json is x64-only), so an arm runner can't build it.
+          # The .deb, .rpm, AppImage and Flatpak ride along with the plain
+          # bundle (five assets); the .deb and .rpm keep their versioned
+          # filenames, hence the globs. x64 only: Flutter publishes no
+          # linux-arm64 host artifacts (releases_linux.json is x64-only), so an
+          # arm runner can't build it.
           - os: ubuntu-latest
             target: linux
             build: linux --release
@@ -1041,6 +1053,7 @@ jobs:
             files: |
               seance-linux-x64.tar.gz
               seance_*.deb
+              seance-*.x86_64.rpm
               seance-linux-x64.AppImage
           - os: macos-latest
             target: macos
@@ -1097,7 +1110,7 @@ jobs:
         run: >-
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-          libsecret-1-dev libjsoncpp-dev imagemagick file xvfb xdotool squashfs-tools
+          libsecret-1-dev libjsoncpp-dev imagemagick file rpm xvfb xdotool squashfs-tools
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2 (SHA-pinned)
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -1179,8 +1192,8 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/scripts/verify-android-version.sh"
       # Stage each platform's product under its release asset name. Names
       # match the sync-server tarballs: product + platform, no version (the
-      # release page already carries the version) — except the .deb, whose
-      # filename is Debian's versioned convention.
+      # release page already carries the version) — except the .deb and .rpm,
+      # whose filenames are versioned by convention.
       - name: Package
         shell: bash
         run: |
@@ -1246,6 +1259,15 @@ jobs:
               7z a -bd seance-windows-x64.zip seance-windows-x64
               ;;
           esac
+      # The .rpm repacks the .deb. Fedora and openSUSE install it in clean
+      # containers before it ships.
+      - name: RPM package
+        if: matrix.target == 'linux'
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh seance_*.deb .
+          scripts/test-rpm.sh seance-*.rpm
       # What users download must carry its third-party notices.
       - name: Verify bundled notices
         shell: bash
@@ -1280,10 +1302,11 @@ jobs:
             target: android
             build: apk --release
             files: poltergeist-android.apk
-          # The .deb, AppImage and Flatpak ride along with the plain bundle
-          # (four assets); the .deb keeps its versioned Debian filename, hence the
-          # glob. x64 only: Flutter publishes no linux-arm64 host artifacts
-          # (releases_linux.json is x64-only), so an arm runner can't build it.
+          # The .deb, .rpm, AppImage and Flatpak ride along with the plain
+          # bundle (five assets); the .deb and .rpm keep their versioned
+          # filenames, hence the globs. x64 only: Flutter publishes no
+          # linux-arm64 host artifacts (releases_linux.json is x64-only), so an
+          # arm runner can't build it.
           - os: ubuntu-latest
             target: linux
             build: linux --release
@@ -1291,6 +1314,7 @@ jobs:
             files: |
               poltergeist-linux-x64.tar.gz
               poltergeist_*.deb
+              poltergeist-*.x86_64.rpm
               poltergeist-linux-x64.AppImage
           - os: macos-latest
             target: macos
@@ -1349,7 +1373,7 @@ jobs:
         run: >-
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-          libsecret-1-dev libjsoncpp-dev imagemagick file xvfb xdotool squashfs-tools
+          libsecret-1-dev libjsoncpp-dev imagemagick file rpm xvfb xdotool squashfs-tools
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2 (SHA-pinned)
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -1437,7 +1461,7 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/scripts/verify-android-version.sh"
       # Stage each platform's product under its release asset name: product +
       # platform, no version (the release page already carries the version) —
-      # except the .deb, whose filename is Debian's versioned convention.
+      # except the .deb and .rpm, whose filenames are versioned by convention.
       # Poltergeist is ASCII, so unlike Séance no post-build bundle rename is
       # needed anywhere.
       - name: Package
@@ -1507,6 +1531,15 @@ jobs:
               7z a -bd poltergeist-windows-x64.zip poltergeist-windows-x64
               ;;
           esac
+      # The .rpm repacks the .deb. Fedora and openSUSE install it in clean
+      # containers before it ships.
+      - name: RPM package
+        if: matrix.target == 'linux'
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh poltergeist_*.deb .
+          scripts/test-rpm.sh poltergeist-*.rpm
       # What users download must carry its third-party notices.
       - name: Verify bundled notices
         shell: bash
@@ -1552,6 +1585,7 @@ jobs:
             files: |
               klabautermann-preview-linux-x64.tar.gz
               klabautermann_*.deb
+              klabautermann-*.x86_64.rpm
               klabautermann-preview-linux-x64.AppImage
               klabautermann-preview-linux-x64.flatpak
           - os: macos-latest
@@ -1609,7 +1643,7 @@ jobs:
         run: >-
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-          libsecret-1-dev libjsoncpp-dev imagemagick file xvfb xdotool squashfs-tools
+          libsecret-1-dev libjsoncpp-dev imagemagick file rpm xvfb xdotool squashfs-tools
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2 (SHA-pinned)
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -1687,7 +1721,7 @@ jobs:
         shell: bash
         run: bash "$GITHUB_WORKSPACE/scripts/verify-android-version.sh"
       # Stage each platform's product under its release asset name: product,
-      # preview label and platform, no version, except Debian's .deb.
+      # preview label and platform, no version, except the .deb and .rpm.
       - name: Package
         shell: bash
         run: |
@@ -1750,6 +1784,15 @@ jobs:
               7z a -bd klabautermann-preview-windows-x64.zip klabautermann-preview-windows-x64
               ;;
           esac
+      # The .rpm repacks the .deb. Fedora and openSUSE install it in clean
+      # containers before it ships.
+      - name: RPM package
+        if: matrix.target == 'linux'
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh klabautermann_*.deb .
+          scripts/test-rpm.sh klabautermann-*.rpm
       # What users download must carry its third-party notices.
       - name: Verify bundled notices
         shell: bash
@@ -1972,7 +2015,7 @@ jobs:
           # and the sums users verify downloads against.
           {
             cat <<'NOTES'
-          **Planchette** — desktop bundles for Linux (.deb, AppImage,
+          **Planchette** — desktop bundles for Linux (.deb, .rpm, AppImage,
           Flatpak, plain bundle, x64), macOS and Windows.
           **Séance** — Android APK (sideload; later suite APKs upgrade it
           in place), Linux packages (x64), macOS/Windows bundles, an
@@ -1981,7 +2024,7 @@ jobs:
           **Poltergeist** — same client matrix as Séance (no server).
           **Klabautermann (preview)** — same client matrix as Séance (no
           server). Until v1 its asset names carry the preview label, except
-          the .deb, which keeps Debian's versioned name.
+          the .deb and .rpm, which keep their versioned names.
           Séance 0.9.2 and Poltergeist 1.0.1 and earlier used `com.lkm.*`
           app IDs. Suite builds use `ch.lkmc.*`: they install as new apps
           beside those versions and start without their data.

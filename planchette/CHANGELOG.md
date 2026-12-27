@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Releases include an `.rpm` for Fedora and openSUSE, with the same files
+  as the `.deb`.
 - On Android, Open Server… lists the servers of your Séance sync account
   and edits their files over SSH, as on the desktop and as the sibling
   apps reach the same account on Android. Recover Remote Edits… comes

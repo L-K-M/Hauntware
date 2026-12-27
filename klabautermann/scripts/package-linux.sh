@@ -38,8 +38,8 @@
 #
 # CI's klabautermann_client Linux leg runs this right after
 # `flutter build linux --release`; scripts/build.sh runs it from its
-# `app` target on Linux hosts, and scripts/build-flatpak.sh repacks its
-# .deb as the Flatpak.
+# `app` target on Linux hosts; scripts/build-flatpak.sh and
+# ../scripts/build-rpm.sh repack its .deb as the Flatpak and the .rpm.
 set -euo pipefail
 
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"

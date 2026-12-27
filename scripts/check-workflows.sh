@@ -96,7 +96,7 @@ done
 # expansion set rather than breaking the literal match.
 mapfile -t candidates < <(
   sed -E 's/\$\{\{[^}]*\}\}/*/g' .github/workflows/release.yml |
-    grep -oE '[A-Za-z0-9_.*+-]+\.(apk|tar\.gz|zip|ipa|deb|AppImage|flatpak)' |
+    grep -oE '[A-Za-z0-9_.*+-]+\.(apk|tar\.gz|zip|ipa|deb|rpm|AppImage|flatpak)' |
     sort -u
 )
 missing=0

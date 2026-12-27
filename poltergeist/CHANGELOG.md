@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **An `.rpm` for Fedora and openSUSE.** Releases include one with the
+  same files as the `.deb`.
 - **Phone menus list only what works there.** On phones, and on
   tablets in a window narrower than 600 dp, the ⋮ sheets no longer
   offer Show/Hide Sidebar, the second pane, Focus Left/Right Pane or

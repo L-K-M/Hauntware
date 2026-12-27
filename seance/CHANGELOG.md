@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **An `.rpm` for Fedora and openSUSE.** Releases include one with the
+  same files as the `.deb`.
+
 - **Sign out of sync.** Settings › Sync shows the account this device
   is signed in to, with a Sign out button, as Poltergeist and
   Klabautermann do. Signing out forgets the account and its session on

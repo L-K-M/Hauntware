@@ -1774,8 +1774,9 @@ UI) and ported back; its local ledger entry records the provenance.
 | Linux packaging | `scripts/package-linux.sh` is a thin wrapper over the suite's shared `scripts/package-linux-common.sh`; it turns a built Flutter Linux bundle into `seance_<version>-1_<arch>.deb` and `seance-linux-x64.AppImage`. The .deb's `Depends` is derived from the bundle's actual ELF headers (readelf NEEDED → a soname→package table incl. Ubuntu 24.04 `t64` renames as dpkg alternatives, glibc/libstdc++ floors from symbol versions; a documented optional-soname list covers lazily-loaded native assets like package:jni's `libjvm.so`), the AppImage is built with a pinned appimagetool. Wired into `scripts/build.sh` (Linux `app` target), `ci.yml` (builds + uploads the packages every run), and `release.yml` (x64 assets). **x64 only**: Flutter publishes no linux-arm64 host artifacts (`releases_linux.json` is x64-only), so no arm runner can `flutter build linux` — revisit when that changes. The glibc floor tracks the CI toolchain (currently
 2.38, from building on ubuntu-24.04) — dpkg enforces it via `Depends`, and
 AppImage users on older distros get a clear loader error instead. A Flatpak
-bundle also ships now (`scripts/build-flatpak.sh` repacks the .deb under /app);
-still no .rpm — the AppImage covers bare-metal non-Debian distros. |
+bundle also ships now (`scripts/build-flatpak.sh` repacks the .deb under /app),
+and so does an .rpm for Fedora and openSUSE (the suite's
+`scripts/build-rpm.sh` repacks the .deb with `rpm/seance.spec`). |
 | CI | `.github/workflows/ci.yml`: dart analyze+test, flutter analyze+test, docker build, and a client build matrix (android/linux x64/macos/ios/windows on native runners — the same matrix `release.yml` publishes; the Linux entry also runs the packaging and uploads the artifacts). |
 
 ## Probe lifecycle (2026-09-08)
