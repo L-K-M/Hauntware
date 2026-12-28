@@ -153,21 +153,21 @@ packages:
       path: "../../../planchette/packages/ghost_fonts"
       relative: true
     source: path
-    version: "1.9.6"
+    version: "1.10.0"
   ghost_theme:
     dependency: "direct main"
     description:
       path: "../../../planchette/packages/ghost_theme"
       relative: true
     source: path
-    version: "1.9.6"
+    version: "1.10.0"
   ghost_ui:
     dependency: "direct main"
     description:
       path: "../../../planchette/packages/ghost_ui"
       relative: true
     source: path
-    version: "1.9.6"
+    version: "1.10.0"
   http:
     dependency: transitive
     description:
@@ -318,14 +318,14 @@ packages:
       path: "../seance_core"
       relative: true
     source: path
-    version: "1.9.6"
+    version: "1.10.0"
   seance_protocol:
     dependency: transitive
     description:
       path: "../seance_protocol"
       relative: true
     source: path
-    version: "1.9.6"
+    version: "1.10.0"
   sky_engine:
     dependency: transitive
     description: flutter

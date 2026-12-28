@@ -1,7 +1,7 @@
 name: seance_app
 description: "Séance — a personal cross-platform SSH client."
 publish_to: none
-version: 1.9.6+1090699
+version: 1.10.0+1100099
 
 environment:
   sdk: ^3.12.0
