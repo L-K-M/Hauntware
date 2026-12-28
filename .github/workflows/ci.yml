@@ -196,10 +196,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Host-neutral Dart tests run on Linux and Windows for PRs. Keep
-        # the macOS leg on main and manual runs for cross-platform coverage.
-        # GitHub has few Mac machines. Only releases and runs started by hand use
-        # them: gh workflow run ci.yml --ref <branch>
+        # Host-neutral Dart tests run on Linux and Windows. GitHub has few Mac
+        # machines, so the macOS leg runs only when started by hand:
+        # gh workflow run ci.yml --ref <branch>
         os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     defaults:
       run:
@@ -381,10 +380,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # These package suites are host-neutral; native macOS client and
-        # fixture jobs still run on PRs. Main retains the full OS matrix.
-        # GitHub has few Mac machines. Only releases and runs started by hand use
-        # them: gh workflow run ci.yml --ref <branch>
+        # These package suites are host-neutral. GitHub has few Mac
+        # machines, so the macOS leg runs only when started by hand:
+        # gh workflow run ci.yml --ref <branch>
         os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     defaults:
       run:
@@ -2375,10 +2373,10 @@ jobs:
 
   # Klabautermann's legs copy poltergeist_client and add the two native
   # macOS fixtures of seance_client (docs/design/klabautermann, 04
-  # §12.1). Like the siblings they build on every PR without a path
-  # filter (owner decision 15, D37). release.yml's client_klabautermann
-  # ships the same builds as previews (decision 16); keep the two in
-  # step.
+  # §12.1). Like the siblings the Linux, Android and Windows legs build on
+  # every PR without a path filter (owner decision 15, D37). release.yml's
+  # client_klabautermann ships the same builds as previews (decision 16);
+  # keep the two in step.
   klabautermann_client:
     name: Klabautermann client (${{ matrix.target }})
     needs: affected

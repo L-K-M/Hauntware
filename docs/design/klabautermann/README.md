@@ -297,7 +297,8 @@ the product most:
   macOS queues, accepted). Privileged `docker:dind` runs on ephemeral
   GitHub-hosted Linux runners, pinned by digest, with loopback-only ports;
   other platforms use recorded fixtures. Owner decision 2026-10-10; the
-  plan had recommended a path filter.
+  plan had recommended a path filter. Since 2026-12-28 the macOS and iOS
+  legs run only for releases and when started by hand.
 - **[D38](03-ARCHITECTURE.md#platform-ui-and-delivery) Identities fixed
   before M1:** display name Klabautermann, stem `klabautermann`, app ids
   under `ch.lkmc.klabautermann`, Windows `CompanyName` `ch.lkmc` (matching

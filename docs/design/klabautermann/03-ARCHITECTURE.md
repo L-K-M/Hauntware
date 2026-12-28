@@ -1622,7 +1622,9 @@ user's retry of a connect. The proposals the owner answered on
   from M9 it adds the companion and the Dart and Rust parity tests
   (11.6). Owner decision 2026-10-10: every PR,
   accepting about 30 to 45 extra runner-minutes per PR and longer macOS
-  queues; privileged DinD approved.
+  queues; privileged DinD approved. Owner decision 2026-12-28, for all
+  projects: the macOS and iOS legs run only for releases and when started
+  by hand, because GitHub has few Mac machines.
 - **D38. Identities are fixed before M1.** Name `Klabautermann` (display)
   and `klabautermann` (ASCII stem), Android and Linux id
   `ch.lkmc.klabautermann`, Apple bundle id `ch.lkmc.klabautermannApp`,
@@ -8874,7 +8876,7 @@ test grows with each release's rows; in v1.x it covers the helper,
 | `klabautermann_flutter` (new) | App analyze and test (copy of `poltergeist_flutter`, `ci.yml:965`) |
 | `detect_klabautermann_integration`, `klabautermann_integration` (new) | sshd plus privileged `docker:dind` fixture (pinned by digest, no ports beyond loopback) on ephemeral GitHub-hosted `ubuntu-latest` runners, path-filtered to `klabautermann/**` and the shared packages it consumes, always on main (pattern `detect_integration` and `integration`, `ci.yml:339,397` [V]). The jobs run entry points committed under `klabautermann/`, so the fixture, runner-VM, soak and capture PRs change no root file: `test/integration/run.sh` (the runner-VM leg and the soak run from it too) once `test/integration/docker-compose.yml` exists, and `test/integration/capture.sh` for the container shell and userland captures. Until an entry point is committed its step is skipped with a notice; once committed, its absence fails the detector on every event, judged on the first-parent history of the checked-out commit (full clone). On a PR that commit is GitHub's test merge, whose first parent is the base, so the PR and the merge commit or squash that lands it agree, and a file only a merged branch ever had counts as never committed; a rebase merge, which puts the branch's own commits on the main line, can disagree. Entry points leave evidence in `$KLABAUTERMANN_EVIDENCE_DIR`, uploaded as an artifact |
 | `klabautermann_frame_timing` (new) | S5's provisional UI frame p99 (11.4): `klabautermann/scripts/bench-frame-timing.sh` runs the app in profile mode under Xvfb with software GLES, as Poltergeist's tier-B bench does; main pushes and dispatch only, never PRs; the same entry-point rule |
-| `klabautermann_client` (new) | Five legs: android, linux, macos, ios, windows (pattern `poltergeist_client`, `ci.yml:1216` [V]); builds on every PR, no path filter (D37) |
+| `klabautermann_client` (new) | Five legs: android, linux, macos, ios, windows (pattern `poltergeist_client`, `ci.yml:1216` [V]); builds on every PR, no path filter; macos and ios only for releases and by hand since 2026-12-28 (D37) |
 | `klabautermann_rust` (new, M8; owner decision 2026-10-10 (21/22), D42) | Rust toolchain pinned by `rust-toolchain.toml` (rustup, cargo); `cargo fmt --check`, `cargo clippy`, `cargo test` for `klabautermann/rust/`; musl cross-builds for Linux x86_64 and aarch64; `cargo deny check` (3.4, rule 7); the cross-language sealing and alert-format vectors; from M9 also the Dart and Rust parity tests over the shared fixture corpus (9.4). Every PR, no path filter (D37) |
 | `seance_pin_audit` and Poltergeist's integration and bench detectors | Triggered by `seance_core` changes; expect `audit-seance-pin.sh --write-record` commits during F2 and F3 |
 
@@ -8882,7 +8884,8 @@ Cost: about +30 to 45 job-minutes per main run (+25 to 35 % over the
 measured 124.0) and macOS jobs per run from 7 to 9 against a 5-concurrent
 cap [R: c4 §5.1]. The client matrix runs on every PR like the siblings,
 without a path filter (owner decision 2026-10-10, D37): about 30 to 45
-extra runner-minutes per PR and longer macOS queues, accepted. From M8 the
+extra runner-minutes per PR and longer macOS queues, accepted; since
+2026-12-28 its Apple legs run only for releases and by hand. From M8 the
 Linux-only Rust job adds about 5 to 10 job-minutes per run [E], measured in
 S10.
 
