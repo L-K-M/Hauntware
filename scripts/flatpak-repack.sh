@@ -11,8 +11,11 @@
 #         usr/share/...         desktop entry and icons
 #           |  flatpak_stage_deb: /usr -> /app, desktop and icon renamed
 #           v  to the app id
-#   $work/stage  ->  flatpak_build: flatpak-builder, then the smoke check
-#                    inside the built sandbox
+#   $work/stage  <-  flatpak_add_metainfo: AppStream metadata with the
+#           |        .deb's version
+#           v
+#   flatpak_build: flatpak-builder, then the smoke check inside the built
+#   sandbox
 
 # The Flathub runtimes this pulls (org.gnome.Sdk and the GL extension,
 # ~2 GB) make the bundle the longest step of a CI job. Keep the flatpak
@@ -84,6 +87,11 @@ flatpak_stage_deb() {
   desktop="$work/stage/share/applications/$app_id.desktop"
   # The launcher resolves Icon= through flatpak's exported name.
   sed -i "s|^Icon=.*|Icon=$app_id|" "$desktop"
+  # The window class comes from the id the app registers, which in Séance's
+  # Flatpak differs from the .deb's. GTK capitalizes the class, and some
+  # docks compare case, so an entry that differs only in case stays.
+  grep -qixF "StartupWMClass=$app_id" "$desktop" ||
+    sed -i "s|^StartupWMClass=.*|StartupWMClass=$app_id|" "$desktop"
   if ! find "$work/stage/share/icons" "$work/stage/share/pixmaps" -name "$app_id.*" -print -quit 2>/dev/null | grep -q .; then
     icon="$(find "$work/stage/share/icons" "$work/stage/share/pixmaps" -name '*.png' -printf '%s\t%p\n' 2>/dev/null | sort -rn | head -n1 | cut -f2- || true)"
     [ -n "$icon" ] || icon="$(find "$work/stage/share/icons" "$work/stage/share/pixmaps" \( -name '*.svg' -o -name '*.png' \) -print -quit 2>/dev/null || true)"
@@ -91,6 +99,18 @@ flatpak_stage_deb() {
     mkdir -p "$work/stage/share/icons/hicolor/256x256/apps"
     cp "$icon" "$work/stage/share/icons/hicolor/256x256/apps/$app_id.${icon##*.}"
   fi
+}
+
+# Adds the AppStream metadata <template> to <work>/stage with the .deb's
+# version, without its Debian revision. Software centers and `flatpak list`
+# read the version from there.
+flatpak_add_metainfo() {
+  local deb="$1" work="$2" template="$3" version
+  [ -f "$template" ] || die "AppStream metadata not found: $template"
+  version="$(dpkg-deb -f "$deb" Version)"
+  mkdir -p "$work/stage/share/metainfo"
+  sed -e "s|@VERSION@|${version%-*}|" -e "s|@DATE@|$(date -u +%F)|" "$template" \
+    > "$work/stage/share/metainfo/$(basename "$template")"
 }
 
 # ZFS publishes O_TMPFILE inodes by waiting for a pool transaction per

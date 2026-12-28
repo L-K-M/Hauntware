@@ -87,7 +87,7 @@ push/PR. Its client matrix compiles all five platform projects.
 step, commits, and tags `v<version>` — pushing that tag triggers
 `.github/workflows/release.yml`, which tests, then builds and publishes the
 app for every client platform as the GitHub Release (Android APK, Linux
-`.deb` + Flatpak + AppImage + bundle for x64, macOS/Windows desktop bundles, unsigned
+`.deb` + `.rpm` + Flatpak + AppImage + bundle for x64, macOS/Windows desktop bundles, unsigned
 iOS IPA — the same asset shape as Séance). Poltergeist has **no server
 component**: bookmark backup rides Séance's sync server (see the plan), so
 there are no server binaries or Docker images to publish.

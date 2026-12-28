@@ -57,7 +57,8 @@ final class LocalVolume {
 /// The DEVICES section's seam: the sidebar reads mounts through this, so
 /// a test lists a scripted set instead of whatever the host has mounted.
 abstract interface class LocalVolumeSource {
-  /// Home first, then the root volume, then the mounted volumes by name.
+  /// Home first, then the root volume (a Flatpak has none to show), then
+  /// the mounted volumes by name.
   /// Rows come back without free space, and the enumeration is bounded:
   /// a dead mount can delay it by a probe timeout, never hold it.
   Future<List<LocalVolume>> list();
@@ -208,7 +209,9 @@ const _posixMountDirectories = <({String dir, int depth})>[
 ///   link itself is skipped, so the boot disk never lists twice.
 /// - **Linux:** `/media/$USER/*` and `/run/media/$USER/*` (udisks'
 ///   removable mounts), plus `/mnt/*` directories as fixed mounts; the
-///   root row is labelled with the host name.
+///   root row is labelled with the host name. In a Flatpak `/` is the
+///   sandbox, so it is no row, and the mounts are fixed: neither udisks
+///   nor `umount` can be reached to eject one.
 /// - **Windows:** drive letters C–Z (A and B are floppy letters, and
 ///   probing an empty floppy drive stalls), the system drive as root.
 /// - **Android/iOS:** nothing — the local pane there is app storage, not
@@ -228,6 +231,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
     String? hostName,
     VolumeDirectoryReader? directories,
     LocalProcessRunner? run,
+    bool? flatpak,
     Duration probeTimeout = const Duration(seconds: 3),
   }) : _os = operatingSystem ?? Platform.operatingSystem,
        _env = environment ?? Platform.environment,
@@ -236,6 +240,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
        _hostName = hostName,
        _dirs = directories ?? const _IoDirectoryReader(),
        _run = run ?? Process.run,
+       _flatpak = flatpak ?? File(_flatpakInfo).existsSync(),
        // Keep the timeout private; named parameters cannot be private.
        // ignore: prefer_initializing_formals
        _probeTimeout = probeTimeout;
@@ -249,6 +254,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
   final String? _hostName;
   final VolumeDirectoryReader _dirs;
   final LocalProcessRunner _run;
+  final bool _flatpak;
   final Duration _probeTimeout;
 
   static const _macVolumes = '/Volumes';
@@ -256,6 +262,10 @@ final class SystemLocalVolumes implements LocalVolumeSource {
   static const _linuxRunMedia = '/run/media';
   static const _linuxMnt = '/mnt';
   static const _posixRoot = '/';
+
+  /// Every Flatpak sandbox has this file. `FLATPAK_ID` is no proof: a
+  /// program started from a sandboxed terminal can inherit it.
+  static const _flatpakInfo = '/.flatpak-info';
 
   bool get _windows => _os == 'windows';
   bool get _mac => _os == 'macos';
@@ -336,7 +346,12 @@ final class SystemLocalVolumes implements LocalVolumeSource {
         _children(_linuxMnt),
       ]);
       for (final path in [...media, ...runMedia]) {
-        mounted.add(_volume(path, LocalVolumeKind.removable));
+        mounted.add(
+          _volume(
+            path,
+            _flatpak ? LocalVolumeKind.fixed : LocalVolumeKind.removable,
+          ),
+        );
       }
       for (final path in mnt) {
         mounted.add(_volume(path, LocalVolumeKind.fixed));
@@ -344,11 +359,12 @@ final class SystemLocalVolumes implements LocalVolumeSource {
     }
     mounted.sort(_byName);
     return [
-      LocalVolume(
-        path: _posixRoot,
-        name: rootName ?? _hostName ?? Platform.localHostname,
-        kind: LocalVolumeKind.root,
-      ),
+      if (!_flatpak)
+        LocalVolume(
+          path: _posixRoot,
+          name: rootName ?? _hostName ?? Platform.localHostname,
+          kind: LocalVolumeKind.root,
+        ),
       ...mounted,
     ];
   }

@@ -60,11 +60,15 @@ click **More info → Run anyway**.
 
 ## Linux
 
-Four assets, pick one:
+Five assets, pick one:
 
 - `poltergeist_<version>-1_amd64.deb` (Debian/Ubuntu):
   `sudo apt install ./poltergeist_*_amd64.deb` — apt resolves the
   dependencies from the package metadata.
+- `poltergeist-<version>-1.x86_64.rpm` (Fedora/openSUSE):
+  `sudo dnf install ./poltergeist-*.x86_64.rpm`, or on openSUSE
+  `sudo zypper install --allow-unsigned-rpm ./poltergeist-*.x86_64.rpm`.
+  The package is not signed.
 - `poltergeist-linux-x64.flatpak` (any distro with Flatpak):
   `flatpak install poltergeist-linux-x64.flatpak` — sandboxed; pulls the
   GNOME runtime from Flathub on first install.
@@ -77,7 +81,7 @@ Runtime dependency worth knowing: saving passwords and secrets requires a
 Secret Service keyring — `libsecret-1` plus a provider such as GNOME
 Keyring or KWallet. Without one the app runs fine but refuses to store
 secrets rather than writing them somewhere weaker (that is deliberate).
-The `.deb` declares the library; AppImage and tarball users may need to
+The `.deb` and `.rpm` declare the library; AppImage and tarball users may need to
 install `libsecret-1-0` (Debian/Ubuntu), `libsecret` (Fedora/Arch), or
 equivalent themselves. The Flatpak talks to the host keyring's
 Secret Service over the session bus, so it needs no extra package.

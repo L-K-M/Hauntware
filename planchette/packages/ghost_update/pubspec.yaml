@@ -32,4 +32,4 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   # MockClient for the request-shape test; test-only, nothing shipped.
-  http: ^1.5.0
+  http: ^1.7.0

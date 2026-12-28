@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centers. scripts/build-flatpak.sh fills in
+     the version and the date and adds the file to the Flatpak. -->
+<component type="desktop-application">
+  <id>com.lkm.seance_app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Unlicense</project_license>
+  <name>Séance</name>
+  <summary>Connect to servers over SSH</summary>
+  <description>
+    <p>
+      Séance keeps a list of your servers and opens terminal sessions on
+      them. It also has a file browser and an optional assistant that uses
+      a language model you choose.
+    </p>
+    <p>
+      To share the list between your devices, connect Séance to a sync
+      server you run yourself.
+    </p>
+  </description>
+  <developer id="ch.lkmc">
+    <name>L-K-M</name>
+  </developer>
+  <categories>
+    <category>Network</category>
+    <category>System</category>
+    <category>Utility</category>
+  </categories>
+  <url type="homepage">https://github.com/L-K-M/Hauntware</url>
+  <url type="bugtracker">https://github.com/L-K-M/Hauntware/issues</url>
+  <launchable type="desktop-id">com.lkm.seance_app.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

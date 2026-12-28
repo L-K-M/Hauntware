@@ -72,12 +72,16 @@ choose **More info**, then **Run anyway**.
 
 ## Linux
 
-Four assets; pick one:
+Five assets; pick one:
 
 - `klabautermann_<version>-1_amd64.deb` (Debian, Ubuntu):
   `sudo apt install ./klabautermann_*_amd64.deb`. apt reads the
   dependency list from the package and installs it from your configured
   repositories.
+- `klabautermann-<version>-1.x86_64.rpm` (Fedora, openSUSE):
+  `sudo dnf install ./klabautermann-*.x86_64.rpm`, or on openSUSE
+  `sudo zypper install --allow-unsigned-rpm ./klabautermann-*.x86_64.rpm`.
+  The package is not signed.
 - `klabautermann-preview-linux-x64.flatpak` (any distribution with
   Flatpak): `flatpak install klabautermann-preview-linux-x64.flatpak`. It
   pulls the GNOME runtime from Flathub on first install.
@@ -89,7 +93,7 @@ Four assets; pick one:
 Saving passwords and keys needs a Secret Service keyring: `libsecret-1`
 plus a provider such as GNOME Keyring or KWallet. Without one the app
 runs, but it refuses to store secrets rather than write them somewhere
-weaker. The `.deb` declares the library; with the AppImage or the tarball,
+weaker. The `.deb` and `.rpm` declare the library; with the AppImage or the tarball,
 install `libsecret-1-0` (Debian, Ubuntu) or `libsecret` (Fedora, Arch)
 yourself. The Flatpak reaches the keyring's Secret Service over the
 session bus.

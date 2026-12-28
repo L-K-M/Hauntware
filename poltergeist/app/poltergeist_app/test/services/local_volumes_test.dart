@@ -181,6 +181,31 @@ void main() {
       },
     );
 
+    test('a Flatpak lists its drives, but not the root or an eject', () async {
+      final volumes = SystemLocalVolumes(
+        operatingSystem: 'linux',
+        environment: const {'HOME': '/home/me', 'USER': 'me'},
+        flatpak: true,
+        directories: _Tree(
+          children: {
+            '/run/media/me': ['/run/media/me/archive'],
+            '/mnt': ['/mnt/nas'],
+          },
+        ),
+        run: _Runner().call,
+      );
+
+      final listed = await volumes.list();
+      expect(
+        [for (final v in listed) (v.name, v.kind)],
+        [
+          ('me', LocalVolumeKind.home),
+          ('archive', LocalVolumeKind.fixed),
+          ('nas', LocalVolumeKind.fixed),
+        ],
+      );
+    });
+
     test('eject tries gio first, then umount', () async {
       final runner = _Runner()..exitCodes['gio'] = 2;
       final volumes = SystemLocalVolumes(

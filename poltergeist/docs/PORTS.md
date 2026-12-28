@@ -2782,9 +2782,9 @@ the commit-level detail, without adding names to docs.
 - Source: `seance_protocol` at `seance/packages/seance_protocol` (path dependency)
 - Component: `seance/` at `HEAD`
 - Lineage: `75b1e84bf231d149d64c295430a9dda9dc7f4ffb`, `76e466fbcbfe5dc90b4fa399e5dfac990b23c30d`
-- Identity: 39 lines; `sha256:019f5ef3b0980572d183630aa9fad40c565c9542841d24107d771ceb119058bf`
+- Identity: 40 lines; `sha256:05fae28de40b89af8a4f7674102f8589befad48fc73b7817da3a857c9b91014f`
 - Unmatched attributions: 1 lines; `sha256:41240f7bf814a29257ba1dcf6ca3af20d744a98f374fdd6781eef8d4950b4bab`
-- License scan: 904 lines; `sha256:948767555a4aae151f056f836d2a64aed1ebb6cf69031c3f17ada31555fb23f8`
+- License scan: 906 lines; `sha256:61ff67e998dec5a0ff5776b684fbb50f0f46b2a75311755601a163689df3dc25`
 - Vendored paths: 156 lines; `sha256:eba91dd50f0d2540da08a8284a3390dbba09c014ad784ab8dad3ab65e44614c8`
 - Gitlinks: 0 lines; `sha256:8c9771035e10619d9c2e084cc0f914772bfff45bd0b0a37c831f98bdf4a94839`
 <!-- SEANCE_PIN_AUDIT_V3:END -->

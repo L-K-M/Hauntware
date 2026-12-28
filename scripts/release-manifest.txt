@@ -5,8 +5,8 @@
 # entry below before it computes SHA256SUMS or flips the release
 # public — the rehearsal floor: a silently missing product build can
 # never certify. Entries are shell glob patterns matched against the
-# asset file names; the .deb entries keep Debian's versioned filename
-# convention, hence the glob.
+# asset file names; the .deb and .rpm entries keep their versioned filename
+# conventions, hence the globs.
 #
 # Asset names are product-prefixed, so Planchette, Séance (app and
 # sync server), Poltergeist and Klabautermann files can never collide on
@@ -25,19 +25,21 @@
 # re-signed to sideload. There is no linux-arm64 client: Flutter
 # publishes no linux-arm64 host artifacts.
 
-# --- Planchette clients (4 targets, 7 assets)
+# --- Planchette clients (4 targets, 8 assets)
 planchette-android.apk
 planchette-linux-x64.tar.gz
 planchette_*.deb
+planchette-*.x86_64.rpm
 planchette-linux-x64.AppImage
 planchette-linux-x64.flatpak
 planchette-macos-universal.zip
 planchette-windows-x64.zip
 
-# --- Séance app clients (5 targets, 8 assets)
+# --- Séance app clients (5 targets, 9 assets)
 seance-android.apk
 seance-linux-x64.tar.gz
 seance_*.deb
+seance-*.x86_64.rpm
 seance-linux-x64.AppImage
 seance-linux-x64.flatpak
 seance-macos-universal.zip
@@ -50,21 +52,23 @@ seance-sync-linux-x64.tar.gz
 seance-sync-macos-arm64.tar.gz
 seance-sync-windows-x64.tar.gz
 
-# --- Poltergeist clients (5 targets, 8 assets)
+# --- Poltergeist clients (5 targets, 9 assets)
 poltergeist-android.apk
 poltergeist-linux-x64.tar.gz
 poltergeist_*.deb
+poltergeist-*.x86_64.rpm
 poltergeist-linux-x64.AppImage
 poltergeist-linux-x64.flatpak
 poltergeist-macos-universal.zip
 poltergeist-ios-unsigned.ipa
 poltergeist-windows-x64.zip
 
-# --- Klabautermann preview clients (5 targets, 8 assets). Until v1 the
-# names carry the preview label; the .deb keeps Debian's package name.
+# --- Klabautermann preview clients (5 targets, 9 assets). Until v1 the
+# names carry the preview label; the .deb and .rpm keep the package name.
 klabautermann-preview-android.apk
 klabautermann-preview-linux-x64.tar.gz
 klabautermann_*.deb
+klabautermann-*.x86_64.rpm
 klabautermann-preview-linux-x64.AppImage
 klabautermann-preview-linux-x64.flatpak
 klabautermann-preview-macos-universal.zip

@@ -37,9 +37,9 @@ dependencies:
   intl: 0.20.3
   # The app lock's device authentication (ghost_keystore's
   # LocalDeviceAuthenticator), at Poltergeist's and Klabautermann's pin.
-  local_auth: 3.0.2
+  local_auth: 3.0.4
   path: 1.9.1
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   # The running build's version for Settings › About (lib/services/
   # app_version.dart), read once by the app's isolate. Not Poltergeist's
   # 8.3.1: that one needs win32 5, which would take

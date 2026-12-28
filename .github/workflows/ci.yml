@@ -1835,15 +1835,17 @@ jobs:
         shell: bash
         run: python "$GITHUB_WORKSPACE/scripts/test-desktop-launch.py" build/windows/x64/runner/Release/planchette.exe --title '^Untitled . Planchette$'
 
-  # Repack the Linux .deb as a Flatpak on a GitHub-hosted runner, as
-  # release.yml's Flatpak legs do. bubblewrap, flatpak's sandbox, needs
+  # Repack the Linux .deb as a Flatpak and as an .rpm on a GitHub-hosted
+  # runner, as release.yml does. test-flatpak.sh starts the bundle and
+  # requires a window. test-rpm.sh installs the .rpm in Fedora and
+  # openSUSE containers and needs Docker; bubblewrap, flatpak's sandbox, needs
   # user namespaces and its own /proc mount, which the self-hosted runner
   # containers deny; allowing both there would let a job's root reach
   # the host. Without a .deb argument build-flatpak.sh builds and
   # packages the app itself: ordinary CI uploads no Poltergeist or
   # Klabautermann binaries a client leg could hand over.
   planchette_flatpak:
-    name: Planchette Linux Flatpak
+    name: Planchette Linux Flatpak and rpm
     needs: affected
     if: needs.affected.outputs.planchette == 'true'
     runs-on: ubuntu-latest
@@ -1857,7 +1859,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
           libsecret-1-dev libjsoncpp-dev dpkg-dev file binutils imagemagick
-          flatpak flatpak-builder elfutils
+          flatpak flatpak-builder elfutils rpm xvfb xauth xdotool dbus
       # Ubuntu 24.04 denies the unprivileged user namespaces bubblewrap
       # builds in.
       - name: Allow user namespaces
@@ -1873,6 +1875,14 @@ jobs:
       - name: Flatpak bundle
         working-directory: planchette
         run: scripts/build-flatpak.sh
+      - name: Start the Flatpak
+        run: scripts/test-flatpak.sh planchette/dist/*.flatpak ch.lkmc.planchette
+      - name: RPM package
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh planchette/dist/planchette_*.deb
+          scripts/test-rpm.sh planchette/dist/planchette-*.rpm
 
   seance_client:
     name: Séance client (${{ matrix.target }})
@@ -2053,9 +2063,9 @@ jobs:
           path: seance/dist-packages/*
           if-no-files-found: error
 
-  # The Séance Flatpak repack; see planchette_flatpak.
+  # The Séance Flatpak and .rpm repacks; see planchette_flatpak.
   seance_flatpak:
-    name: Séance Linux Flatpak
+    name: Séance Linux Flatpak and rpm
     needs: affected
     if: needs.affected.outputs.seance == 'true'
     runs-on: ubuntu-latest
@@ -2069,7 +2079,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
           libsecret-1-dev libjsoncpp-dev imagemagick file
-          flatpak flatpak-builder elfutils
+          flatpak flatpak-builder elfutils rpm xvfb xauth xdotool dbus
       # Ubuntu 24.04 denies the unprivileged user namespaces bubblewrap
       # builds in.
       - name: Allow user namespaces
@@ -2085,6 +2095,14 @@ jobs:
       - name: Flatpak bundle
         working-directory: seance
         run: scripts/build-flatpak.sh
+      - name: Start the Flatpak
+        run: scripts/test-flatpak.sh seance/dist/*.flatpak com.lkm.seance_app
+      - name: RPM package
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh seance/dist/seance_*.deb
+          scripts/test-rpm.sh seance/dist/seance-*.rpm
       - name: Upload Flatpak
         uses: actions/upload-artifact@v7
         with:
@@ -2264,9 +2282,9 @@ jobs:
             windows) check "$build/windows/x64/runner/Release/data/flutter_assets/NOTICES.Z" ;;
           esac
 
-  # The Poltergeist Flatpak repack; see planchette_flatpak.
+  # The Poltergeist Flatpak and .rpm repacks; see planchette_flatpak.
   poltergeist_flatpak:
-    name: Poltergeist Linux Flatpak
+    name: Poltergeist Linux Flatpak and rpm
     needs: affected
     if: needs.affected.outputs.poltergeist == 'true'
     runs-on: ubuntu-latest
@@ -2280,7 +2298,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
           libsecret-1-dev libjsoncpp-dev imagemagick file
-          flatpak flatpak-builder elfutils
+          flatpak flatpak-builder elfutils rpm xvfb xauth xdotool dbus
       # Ubuntu 24.04 denies the unprivileged user namespaces bubblewrap
       # builds in.
       - name: Allow user namespaces
@@ -2296,6 +2314,14 @@ jobs:
       - name: Flatpak bundle
         working-directory: poltergeist
         run: scripts/build-flatpak.sh
+      - name: Start the Flatpak
+        run: scripts/test-flatpak.sh poltergeist/dist/*.flatpak ch.lkmc.poltergeist
+      - name: RPM package
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh poltergeist/dist/poltergeist_*.deb
+          scripts/test-rpm.sh poltergeist/dist/poltergeist-*.rpm
 
   # Klabautermann's legs copy poltergeist_client and add the two native
   # macOS fixtures of seance_client (docs/design/klabautermann, 04
@@ -2479,9 +2505,9 @@ jobs:
             windows) check "$build/windows/x64/runner/Release/data/flutter_assets/NOTICES.Z" ;;
           esac
 
-  # The Klabautermann Flatpak repack; see planchette_flatpak.
+  # The Klabautermann Flatpak and .rpm repacks; see planchette_flatpak.
   klabautermann_flatpak:
-    name: Klabautermann Linux Flatpak
+    name: Klabautermann Linux Flatpak and rpm
     needs: affected
     if: needs.affected.outputs.klabautermann == 'true'
     runs-on: ubuntu-latest
@@ -2495,7 +2521,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y
           clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
           libsecret-1-dev libjsoncpp-dev imagemagick file
-          flatpak flatpak-builder elfutils
+          flatpak flatpak-builder elfutils rpm xvfb xauth xdotool dbus
       # Ubuntu 24.04 denies the unprivileged user namespaces bubblewrap
       # builds in.
       - name: Allow user namespaces
@@ -2511,6 +2537,14 @@ jobs:
       - name: Flatpak bundle
         working-directory: klabautermann
         run: scripts/build-flatpak.sh
+      - name: Start the Flatpak
+        run: scripts/test-flatpak.sh klabautermann/dist/*.flatpak ch.lkmc.klabautermann
+      - name: RPM package
+        env:
+          OPTIONAL_LIBRARIES: libjvm.so
+        run: |
+          scripts/build-rpm.sh klabautermann/dist/klabautermann_*.deb
+          scripts/test-rpm.sh klabautermann/dist/klabautermann-*.rpm
 
   # ---- Séance sync server image -----------------------------------------
   docker:

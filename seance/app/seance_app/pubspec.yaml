@@ -77,8 +77,8 @@ dependencies:
   ghost_licenses:
     path: ../../../planchette/packages/ghost_licenses
   # Optional device-local gate; OS biometrics with device passcode fallback.
-  local_auth: ^3.0.2
-  path_provider: ^2.1.0
+  local_auth: ^3.0.4
+  path_provider: ^2.1.7
   # The running app version, compared against the latest GitHub release to
   # offer an update notification. Nothing downloads until the user chooses
   # Update, on Android only (ghost_apk_update above).
@@ -119,7 +119,7 @@ dependencies:
 
 dev_dependencies:
   # Mock network lifetimes at the AppServices boundary.
-  http: ^1.6.0
+  http: ^1.7.0
   # The errors a real handshake fails with, for tests that replay one at
   # AppState's SSH boundary. Pinned to the version seance_core pins.
   dartssh2: 4.1.0

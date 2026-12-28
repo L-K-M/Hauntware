@@ -32,8 +32,8 @@ with the QA machine's result and date, and attach the filled copy to the PR.
 - [ ] **Windows** — OWNER MANUAL QA: native titlebar; snap layouts work;
   Flutter-drawn `MenuBar` complete; Alt+F4 quits cleanly with a running
   queue (prevent-close flush prompt).
-- [ ] **Linux** — OWNER MANUAL QA: server-side decorations; `.deb` and
-  AppImage both launch; `StartupWMClass` maps the window to the desktop
+- [ ] **Linux** — OWNER MANUAL QA: server-side decorations; `.deb`, `.rpm`
+  and AppImage launch; `StartupWMClass` maps the window to the desktop
   entry (the `StartupWMClass=Ch.lkmc.poltergeist` contract itself is
   enforced by `scripts/package-linux.sh` + its test, not manual).
 - [ ] **Android** (D35) — OWNER MANUAL QA on a phone and a tablet: the

@@ -147,16 +147,28 @@ static void my_application_class_init(MyApplicationClass* klass) {
 
 static void my_application_init(MyApplication* self) {}
 
+// The id Séance registers on the session bus. A Flatpak may own only names
+// under its own id, and Séance's is still the older com.lkm.seance_app, so
+// registering as APPLICATION_ID fails there and nothing starts.
+static const char* application_id() {
+  const char* flatpak_id = g_getenv("FLATPAK_ID");
+  // Every Flatpak sandbox has this file; the variable alone may be inherited.
+  if (flatpak_id != nullptr &&
+      g_file_test("/.flatpak-info", G_FILE_TEST_EXISTS)) {
+    return flatpak_id;
+  }
+  return APPLICATION_ID;
+}
+
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its
   // corresponding .desktop file. This ensures better integration by allowing
   // the application to be recognized beyond its binary name.
-  g_set_prgname(APPLICATION_ID);
+  g_set_prgname(application_id());
 
-  return MY_APPLICATION(g_object_new(my_application_get_type(),
-                                     "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_HANDLES_COMMAND_LINE |
-                                         G_APPLICATION_HANDLES_OPEN,
-                                     nullptr));
+  return MY_APPLICATION(g_object_new(
+      my_application_get_type(), "application-id", application_id(), "flags",
+      G_APPLICATION_HANDLES_COMMAND_LINE | G_APPLICATION_HANDLES_OPEN,
+      nullptr));
 }

@@ -92,7 +92,7 @@ docker compose -f packages/seance_sync_server/docker-compose.yml up -d --build
 version line at the top of this README in step, commits, and tags `v<version>`
 — pushing that tag triggers `../.github/workflows/release.yml`, which tests, then
 publishes the sync-server binaries, the `ghcr.io/l-k-m/seance` Docker image,
-and the app for every client platform — Android APK, Linux `.deb` + Flatpak + AppImage
+and the app for every client platform — Android APK, Linux `.deb` + `.rpm` + Flatpak + AppImage
 packages for x64 plus plain desktop bundles (via
 `scripts/package-linux.sh`), macOS/Windows desktop bundles, and an unsigned
 iOS IPA (re-sign to sideload) — as the
@@ -347,8 +347,9 @@ compiles the app for android/linux/macos/ios/windows on their native runners
   floors — so the metadata can't go stale as plugins change) and
   `seance-linux-<arch>.AppImage` (appimagetool, fetched once and cached).
   Flatpak joins the matrix as the sandboxed install path
-  (`scripts/build-flatpak.sh` repacks the .deb under /app); still no .rpm —
-  AppImage remains the bare-metal non-Debian option. Runs from
+  (`scripts/build-flatpak.sh` repacks the .deb under /app), and
+  `../scripts/build-rpm.sh` repacks it as the .rpm for Fedora and openSUSE
+  (`../rpm/seance.spec`). Runs from
   `scripts/build.sh` (best-effort AppImage) and both CI workflows (required).
 - `scripts/release.sh X.Y.Z [--push]` — stub over the shared
   [release-tool](https://github.com/L-K-M/release-tool) engine (`lkm-release`):

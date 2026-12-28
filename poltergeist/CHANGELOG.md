@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **An `.rpm` for Fedora and openSUSE.** Releases include one with the
+  same files as the `.deb`.
+- **The Flatpak reaches your drives.** The sidebar lists what is mounted
+  under `/media`, `/run/media` and `/mnt`; before, it listed only the
+  sandbox's own `/`, which is gone now. Eject is not offered there, because
+  the sandbox cannot do it. Show in Folder selects the file.
 - **Phone menus list only what works there.** On phones, and on
   tablets in a window narrower than 600 dp, the ⋮ sheets no longer
   offer Show/Hide Sidebar, the second pane, Focus Left/Right Pane or

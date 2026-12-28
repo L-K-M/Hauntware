@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centers. scripts/build-flatpak.sh fills in
+     the version and the date and adds the file to the Flatpak. -->
+<component type="desktop-application">
+  <id>ch.lkmc.planchette</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Unlicense</project_license>
+  <name>Planchette</name>
+  <summary>Edit text, configuration files and scripts</summary>
+  <description>
+    <p>
+      Planchette is a text editor with document tabs, find and replace,
+      syntax highlighting, line numbers and a folder browser. It keeps
+      unsaved changes from getting lost.
+    </p>
+  </description>
+  <developer id="ch.lkmc">
+    <name>L-K-M</name>
+  </developer>
+  <categories>
+    <category>Utility</category>
+    <category>Development</category>
+    <category>TextEditor</category>
+  </categories>
+  <url type="homepage">https://github.com/L-K-M/Hauntware</url>
+  <url type="bugtracker">https://github.com/L-K-M/Hauntware/issues</url>
+  <launchable type="desktop-id">ch.lkmc.planchette.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

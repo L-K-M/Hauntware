@@ -55,7 +55,9 @@ check(actualCiCertificateSha256 == expectedCiCertificateSha256) {
 
 android {
     namespace = "ch.lkmc.klabautermann"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs more than Flutter's own default of
+    // 36. Flutter's takes over again once it is higher.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -22,8 +22,8 @@ as pre-releases automatically.
 ## 2. What CI does, in order
 
 1. Creates the release **hidden** and attaches each leg's assets as its
-   build finishes (Android APKs, Linux `.deb` + AppImage + Flatpak +
-   bundle, macOS zips, Windows zips, unsigned iOS IPAs — each IPA is
+   build finishes (Android APKs, Linux `.deb` + `.rpm` + AppImage +
+   Flatpak + bundle, macOS zips, Windows zips, unsigned iOS IPAs — each IPA is
    zipped out of the `--no-codesign` `.xcarchive` — and the sync-server
    tarballs). Asset names carry the product prefix.
 2. Once every leg is green, the sums job downloads the full asset set,
