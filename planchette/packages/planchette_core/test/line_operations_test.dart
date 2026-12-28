@@ -91,6 +91,13 @@ void main() {
       expect(run(down, 'a\n[b\n]c\nd'), 'a\nc\n[b\n]d');
     });
 
+    test('moves the selection end across mixed-width line breaks', () {
+      expect(run(down, '[a\r\n]b\nc'), 'b\r\n[a\n]c');
+      expect(run(up, 'a\r\n]b\n[c'), ']b\r\n[a\nc');
+      expect(run(down, 'a\n[b\nc\n]d\r\ne'), 'a\nd\n[b\nc\r\n]e');
+      expect(run(up, 'a\n[b\r\n]c'), '[b\n]a\r\nc');
+    });
+
     test('clamps a selection that loses its newline at the bottom', () {
       expect(run(down, '[a\n]b'), 'b\n[a]');
     });
