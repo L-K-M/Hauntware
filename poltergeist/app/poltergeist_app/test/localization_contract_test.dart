@@ -1474,6 +1474,7 @@ const _allowedTechnicalLiterals = <String, Set<String>>{
     "'/run/media'",
     "'/mnt'",
     "'/'",
+    "'/.flatpak-info'",
     "'windows'",
     "'macos'",
     "'linux'",

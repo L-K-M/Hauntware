@@ -564,6 +564,21 @@ flatpak_build "$2" "$3" https://example.test/flathub.flatpakrepo
         },
       );
 
+      test('keeps a window class that differs from the id in case', () async {
+        final deb = _buildDeb(sandbox, wmClass: 'Com.example.Demo');
+        final work = p.join(sandbox.path, 'work');
+
+        final result = await _stage(deb, work, appId);
+
+        expect(result.exitCode, 0, reason: result.stderr as String);
+        expect(
+          File(
+            p.join(work, 'stage/share/applications/$appId.desktop'),
+          ).readAsStringSync(),
+          contains('StartupWMClass=Com.example.Demo\n'),
+        );
+      });
+
       test('adds the metadata with the version and the date', () async {
         final deb = _buildDeb(sandbox, version: '1.2.3-1');
         final work = p.join(sandbox.path, 'work');
@@ -669,7 +684,12 @@ const _notices = 'tool\n\nRun it with #!/usr/bin/env bash.\n';
 /// A .deb laid out like the products' packagers write them: a wrapper on
 /// PATH, the bundle under /usr/lib, a desktop entry, an icon named after
 /// the binary and the doc directory. [extra] adds one file outside /usr.
-String _buildDeb(Directory sandbox, {String? extra, String version = '1.0.0'}) {
+String _buildDeb(
+  Directory sandbox, {
+  String? extra,
+  String version = '1.0.0',
+  String wmClass = 'demo',
+}) {
   final root = p.join(sandbox.path, 'debroot');
   void write(String relative, String contents) => File(p.join(root, relative))
     ..createSync(recursive: true)
@@ -691,7 +711,7 @@ String _buildDeb(Directory sandbox, {String? extra, String version = '1.0.0'}) {
     'usr/share/applications/demo.desktop',
     '[Desktop Entry]\nType=Application\nName=Demo\n'
         'Exec=/usr/bin/demo %U\nTryExec=/usr/bin/demo\nIcon=demo\n'
-        'StartupWMClass=demo\n',
+        'StartupWMClass=$wmClass\n',
   );
   write('usr/share/icons/hicolor/256x256/apps/demo.png', 'PNG');
   write('usr/share/doc/demo/Third-Party-Notices.txt', _notices);

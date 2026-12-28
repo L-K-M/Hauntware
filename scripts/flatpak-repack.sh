@@ -85,11 +85,13 @@ flatpak_stage_deb() {
   [ "$(basename "$desktop")" = "$app_id.desktop" ] ||
     mv "$desktop" "$work/stage/share/applications/$app_id.desktop"
   desktop="$work/stage/share/applications/$app_id.desktop"
-  # The launcher resolves Icon= through flatpak's exported name. The window
-  # class is the id the app registers, which in Séance's Flatpak differs
-  # from the .deb's.
-  sed -i -e "s|^Icon=.*|Icon=$app_id|" \
-    -e "s|^StartupWMClass=.*|StartupWMClass=$app_id|" "$desktop"
+  # The launcher resolves Icon= through flatpak's exported name.
+  sed -i "s|^Icon=.*|Icon=$app_id|" "$desktop"
+  # The window class comes from the id the app registers, which in Séance's
+  # Flatpak differs from the .deb's. GTK capitalizes the class, and some
+  # docks compare case, so an entry that differs only in case stays.
+  grep -qixF "StartupWMClass=$app_id" "$desktop" ||
+    sed -i "s|^StartupWMClass=.*|StartupWMClass=$app_id|" "$desktop"
   if ! find "$work/stage/share/icons" "$work/stage/share/pixmaps" -name "$app_id.*" -print -quit 2>/dev/null | grep -q .; then
     icon="$(find "$work/stage/share/icons" "$work/stage/share/pixmaps" -name '*.png' -printf '%s\t%p\n' 2>/dev/null | sort -rn | head -n1 | cut -f2- || true)"
     [ -n "$icon" ] || icon="$(find "$work/stage/share/icons" "$work/stage/share/pixmaps" \( -name '*.svg' -o -name '*.png' \) -print -quit 2>/dev/null || true)"

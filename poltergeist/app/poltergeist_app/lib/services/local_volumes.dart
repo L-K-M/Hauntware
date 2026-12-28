@@ -231,6 +231,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
     String? hostName,
     VolumeDirectoryReader? directories,
     LocalProcessRunner? run,
+    bool? flatpak,
     Duration probeTimeout = const Duration(seconds: 3),
   }) : _os = operatingSystem ?? Platform.operatingSystem,
        _env = environment ?? Platform.environment,
@@ -239,6 +240,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
        _hostName = hostName,
        _dirs = directories ?? const _IoDirectoryReader(),
        _run = run ?? Process.run,
+       _flatpak = flatpak ?? File(_flatpakInfo).existsSync(),
        // Keep the timeout private; named parameters cannot be private.
        // ignore: prefer_initializing_formals
        _probeTimeout = probeTimeout;
@@ -252,6 +254,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
   final String? _hostName;
   final VolumeDirectoryReader _dirs;
   final LocalProcessRunner _run;
+  final bool _flatpak;
   final Duration _probeTimeout;
 
   static const _macVolumes = '/Volumes';
@@ -260,10 +263,13 @@ final class SystemLocalVolumes implements LocalVolumeSource {
   static const _linuxMnt = '/mnt';
   static const _posixRoot = '/';
 
+  /// Every Flatpak sandbox has this file. `FLATPAK_ID` is no proof: a
+  /// program started from a sandboxed terminal can inherit it.
+  static const _flatpakInfo = '/.flatpak-info';
+
   bool get _windows => _os == 'windows';
   bool get _mac => _os == 'macos';
   bool get _linux => _os == 'linux';
-  bool get _flatpak => _linux && (_env['FLATPAK_ID'] ?? '').isNotEmpty;
 
   String? get _home {
     final home = _windows ? _env['USERPROFILE'] : _env['HOME'];

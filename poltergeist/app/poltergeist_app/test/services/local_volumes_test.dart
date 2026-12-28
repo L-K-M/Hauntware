@@ -184,11 +184,8 @@ void main() {
     test('a Flatpak lists its drives, but not the root or an eject', () async {
       final volumes = SystemLocalVolumes(
         operatingSystem: 'linux',
-        environment: const {
-          'HOME': '/home/me',
-          'USER': 'me',
-          'FLATPAK_ID': 'ch.lkmc.poltergeist',
-        },
+        environment: const {'HOME': '/home/me', 'USER': 'me'},
+        flatpak: true,
         directories: _Tree(
           children: {
             '/run/media/me': ['/run/media/me/archive'],
