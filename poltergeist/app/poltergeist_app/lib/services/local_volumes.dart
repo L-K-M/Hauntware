@@ -57,7 +57,8 @@ final class LocalVolume {
 /// The DEVICES section's seam: the sidebar reads mounts through this, so
 /// a test lists a scripted set instead of whatever the host has mounted.
 abstract interface class LocalVolumeSource {
-  /// Home first, then the root volume, then the mounted volumes by name.
+  /// Home first, then the root volume (a Flatpak has none to show), then
+  /// the mounted volumes by name.
   /// Rows come back without free space, and the enumeration is bounded:
   /// a dead mount can delay it by a probe timeout, never hold it.
   Future<List<LocalVolume>> list();
@@ -208,7 +209,9 @@ const _posixMountDirectories = <({String dir, int depth})>[
 ///   link itself is skipped, so the boot disk never lists twice.
 /// - **Linux:** `/media/$USER/*` and `/run/media/$USER/*` (udisks'
 ///   removable mounts), plus `/mnt/*` directories as fixed mounts; the
-///   root row is labelled with the host name.
+///   root row is labelled with the host name. In a Flatpak `/` is the
+///   sandbox, so it is no row, and the mounts are fixed: neither udisks
+///   nor `umount` can be reached to eject one.
 /// - **Windows:** drive letters C–Z (A and B are floppy letters, and
 ///   probing an empty floppy drive stalls), the system drive as root.
 /// - **Android/iOS:** nothing — the local pane there is app storage, not
@@ -260,6 +263,7 @@ final class SystemLocalVolumes implements LocalVolumeSource {
   bool get _windows => _os == 'windows';
   bool get _mac => _os == 'macos';
   bool get _linux => _os == 'linux';
+  bool get _flatpak => _linux && (_env['FLATPAK_ID'] ?? '').isNotEmpty;
 
   String? get _home {
     final home = _windows ? _env['USERPROFILE'] : _env['HOME'];
@@ -336,7 +340,12 @@ final class SystemLocalVolumes implements LocalVolumeSource {
         _children(_linuxMnt),
       ]);
       for (final path in [...media, ...runMedia]) {
-        mounted.add(_volume(path, LocalVolumeKind.removable));
+        mounted.add(
+          _volume(
+            path,
+            _flatpak ? LocalVolumeKind.fixed : LocalVolumeKind.removable,
+          ),
+        );
       }
       for (final path in mnt) {
         mounted.add(_volume(path, LocalVolumeKind.fixed));
@@ -344,11 +353,12 @@ final class SystemLocalVolumes implements LocalVolumeSource {
     }
     mounted.sort(_byName);
     return [
-      LocalVolume(
-        path: _posixRoot,
-        name: rootName ?? _hostName ?? Platform.localHostname,
-        kind: LocalVolumeKind.root,
-      ),
+      if (!_flatpak)
+        LocalVolume(
+          path: _posixRoot,
+          name: rootName ?? _hostName ?? Platform.localHostname,
+          kind: LocalVolumeKind.root,
+        ),
       ...mounted,
     ];
   }

@@ -19,6 +19,8 @@ finish-args:
   - --filesystem=home
   # Vault secrets live in the host keyring (Secret Service API).
   - --talk-name=org.freedesktop.secrets
+  # "Show in Folder" selects the file; without this only its folder opens.
+  - --talk-name=org.freedesktop.FileManager1
 modules:
   - name: seance
     buildsystem: simple

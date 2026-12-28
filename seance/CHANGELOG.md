@@ -5,6 +5,10 @@
 - **An `.rpm` for Fedora and openSUSE.** Releases include one with the
   same files as the `.deb`.
 
+- **The Flatpak starts.** It quit at launch with "Failed to register",
+  because it used an id that its sandbox does not allow. Show in Folder
+  selects the file there, instead of only opening its folder.
+
 - **Sign out of sync.** Settings › Sync shows the account this device
   is signed in to, with a Sign out button, as Poltergeist and
   Klabautermann do. Signing out forgets the account and its session on

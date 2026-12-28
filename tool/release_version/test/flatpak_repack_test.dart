@@ -546,6 +546,7 @@ flatpak_build "$2" "$3" https://example.test/flathub.flatpakrepo
           ).readAsStringSync();
           expect(desktop, contains('Exec=demo %U'));
           expect(desktop, contains('Icon=$appId'));
+          expect(desktop, contains('StartupWMClass=$appId\n'));
           expect(desktop, isNot(contains('TryExec=')));
           expect(
             File(
@@ -689,7 +690,8 @@ String _buildDeb(Directory sandbox, {String? extra, String version = '1.0.0'}) {
   write(
     'usr/share/applications/demo.desktop',
     '[Desktop Entry]\nType=Application\nName=Demo\n'
-        'Exec=/usr/bin/demo %U\nTryExec=/usr/bin/demo\nIcon=demo\n',
+        'Exec=/usr/bin/demo %U\nTryExec=/usr/bin/demo\nIcon=demo\n'
+        'StartupWMClass=demo\n',
   );
   write('usr/share/icons/hicolor/256x256/apps/demo.png', 'PNG');
   write('usr/share/doc/demo/Third-Party-Notices.txt', _notices);

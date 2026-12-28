@@ -1994,7 +1994,7 @@ jobs:
           rm -f "$assets_dir/SHA256SUMS"
 
           # Manifest floor: every entry in scripts/release-manifest.txt
-          # must have a downloaded match — 31 client assets across the
+          # must have a downloaded match — 35 client assets across the
           # four apps plus the three sync-server tarballs. A missing leg's
           # asset can never sneak into a public release.
           floor_missing=()

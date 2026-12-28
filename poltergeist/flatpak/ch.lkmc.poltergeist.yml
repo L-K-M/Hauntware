@@ -18,8 +18,14 @@ finish-args:
   - --share=network
   - --socket=ssh-auth
   - --filesystem=home
+  # The drives the sidebar lists.
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
   # Passwords/secrets live in the host keyring (Secret Service API).
   - --talk-name=org.freedesktop.secrets
+  # "Show in Folder" selects the file; without this only its folder opens.
+  - --talk-name=org.freedesktop.FileManager1
 modules:
   - name: poltergeist
     buildsystem: simple
