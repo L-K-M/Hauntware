@@ -198,7 +198,9 @@ jobs:
       matrix:
         # Host-neutral Dart tests run on Linux and Windows for PRs. Keep
         # the macOS leg on main and manual runs for cross-platform coverage.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        # GitHub has few Mac machines. Only releases and runs started by hand use
+        # them: gh workflow run ci.yml --ref <branch>
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     defaults:
       run:
         shell: bash
@@ -346,7 +348,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # GitHub has few Mac machines. Only releases and runs started by hand use
+        # them: gh workflow run ci.yml --ref <branch>
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["macos-latest", "windows-latest"]' || '["windows-latest"]') }}
     defaults:
       run:
         working-directory: seance
@@ -379,7 +383,9 @@ jobs:
       matrix:
         # These package suites are host-neutral; native macOS client and
         # fixture jobs still run on PRs. Main retains the full OS matrix.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        # GitHub has few Mac machines. Only releases and runs started by hand use
+        # them: gh workflow run ci.yml --ref <branch>
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     defaults:
       run:
         working-directory: poltergeist
@@ -1702,13 +1708,10 @@ jobs:
           - os: ubuntu-latest
             target: linux
             build: linux
-          - os: macos-latest
-            target: macos
-            build: macos
           - os: windows-latest
             target: windows
             build: windows
-    steps:
+    steps: &planchette_client_steps
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -1835,6 +1838,23 @@ jobs:
         shell: bash
         run: python "$GITHUB_WORKSPACE/scripts/test-desktop-launch.py" build/windows/x64/runner/Release/planchette.exe --title '^Untitled . Planchette$'
 
+  planchette_client_apple:
+    name: Planchette client (${{ matrix.target }})
+    needs: affected
+    # GitHub has few Mac machines. Only releases and runs started by hand use
+    # them: gh workflow run ci.yml --ref <branch>
+    if: github.event_name == 'workflow_dispatch' && needs.affected.outputs.planchette == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos
+            build: macos
+    steps: *planchette_client_steps
+
   # Repack the Linux .deb as a Flatpak and as an .rpm on a GitHub-hosted
   # runner, as release.yml does. test-flatpak.sh starts the bundle and
   # requires a window. test-rpm.sh installs the .rpm in Fedora and
@@ -1906,16 +1926,10 @@ jobs:
           # `flutter build linux` cannot run on the arm runners at all. Revisit
           # when Flutter ships arm64 Linux host builds; until then arm64 Linux
           # users have no native client.
-          - os: macos-latest
-            target: macos
-            build: macos --release
-          - os: macos-latest
-            target: ios
-            build: ios --release --no-codesign
           - os: windows-latest
             target: windows
             build: windows --release
-    steps:
+    steps: &seance_client_steps
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -2063,6 +2077,27 @@ jobs:
           path: seance/dist-packages/*
           if-no-files-found: error
 
+  seance_client_apple:
+    name: Séance client (${{ matrix.target }})
+    needs: affected
+    # GitHub has few Mac machines. Only releases and runs started by hand use
+    # them: gh workflow run ci.yml --ref <branch>
+    if: github.event_name == 'workflow_dispatch' && needs.affected.outputs.seance == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos
+            build: macos --release
+            flavor: ""
+          - os: macos-latest
+            target: ios
+            build: ios --release --no-codesign
+    steps: *seance_client_steps
+
   # The Séance Flatpak and .rpm repacks; see planchette_flatpak.
   seance_flatpak:
     name: Séance Linux Flatpak and rpm
@@ -2132,18 +2167,10 @@ jobs:
           # `flutter build linux` cannot run on the arm runners at all. Revisit
           # when Flutter ships arm64 Linux host builds; until then arm64 Linux
           # users have no native client.
-          - os: macos-latest
-            target: macos
-            build: macos --release
-          - os: macos-latest
-            target: ios
-            # Lockstep with release.yml's ios leg: `build ipa --no-codesign`
-            # stops at the unsigned .xcarchive, the asset release.yml zips.
-            build: ipa --release --no-codesign
           - os: windows-latest
             target: windows
             build: windows --release
-    steps:
+    steps: &poltergeist_client_steps
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -2282,6 +2309,29 @@ jobs:
             windows) check "$build/windows/x64/runner/Release/data/flutter_assets/NOTICES.Z" ;;
           esac
 
+  poltergeist_client_apple:
+    name: Poltergeist client (${{ matrix.target }})
+    needs: affected
+    # GitHub has few Mac machines. Only releases and runs started by hand use
+    # them: gh workflow run ci.yml --ref <branch>
+    if: github.event_name == 'workflow_dispatch' && needs.affected.outputs.poltergeist == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos
+            build: macos --release
+            flavor: ""
+          - os: macos-latest
+            target: ios
+            # Lockstep with release.yml's ios leg: `build ipa --no-codesign`
+            # stops at the unsigned .xcarchive, the asset release.yml zips.
+            build: ipa --release --no-codesign
+    steps: *poltergeist_client_steps
+
   # The Poltergeist Flatpak and .rpm repacks; see planchette_flatpak.
   poltergeist_flatpak:
     name: Poltergeist Linux Flatpak and rpm
@@ -2348,19 +2398,10 @@ jobs:
             target: linux
             build: linux --release
             flavor: x64
-          - os: macos-latest
-            target: macos
-            build: macos --release
-          - os: macos-latest
-            target: ios
-            # The unsigned .xcarchive that release.yml's client_klabautermann
-            # job zips into klabautermann-preview-ios-unsigned.ipa, as
-            # Poltergeist's does.
-            build: ipa --release --no-codesign
           - os: windows-latest
             target: windows
             build: windows --release
-    steps:
+    steps: &klabautermann_client_steps
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -2505,6 +2546,30 @@ jobs:
             windows) check "$build/windows/x64/runner/Release/data/flutter_assets/NOTICES.Z" ;;
           esac
 
+  klabautermann_client_apple:
+    name: Klabautermann client (${{ matrix.target }})
+    needs: affected
+    # GitHub has few Mac machines. Only releases and runs started by hand use
+    # them: gh workflow run ci.yml --ref <branch>
+    if: github.event_name == 'workflow_dispatch' && needs.affected.outputs.klabautermann == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos
+            build: macos --release
+            flavor: ""
+          - os: macos-latest
+            target: ios
+            # The unsigned .xcarchive that release.yml's client_klabautermann
+            # job zips into klabautermann-preview-ios-unsigned.ipa, as
+            # Poltergeist's does.
+            build: ipa --release --no-codesign
+    steps: *klabautermann_client_steps
+
   # The Klabautermann Flatpak and .rpm repacks; see planchette_flatpak.
   klabautermann_flatpak:
     name: Klabautermann Linux Flatpak and rpm
@@ -2588,7 +2653,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # GitHub has few Mac machines. Only releases and runs started by hand use
+        # them: gh workflow run ci.yml --ref <branch>
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
     defaults:
       run:
         shell: bash
