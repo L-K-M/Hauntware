@@ -1,11 +1,35 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 (2026-12-28)
+
+1.9.6 was tagged but not published. This release has everything it would have had.
 
 - Each app also ships as an `.rpm` for Fedora and openSUSE. It installs
   the same files as the `.deb` and is not signed.
+
 - The Flatpaks carry their descriptions and versions, so software
   centers and `flatpak list` show them.
+
+- The font pickers of all four apps also offer Hack, IBM Plex Mono,
+  JuliaMono and Ubuntu Mono.
+
+### Changed
+
+- The products' `scripts/build.sh apk --install` names the attached Android
+  devices when it cannot choose one: several ready devices, or an
+  `ANDROID_SERIAL` that is not ready, are listed with their models, and the
+  command to rerun with `ANDROID_SERIAL` is printed.
+
+- Settings on Android works alike across the suite. Poltergeist's gear
+  opens Settings as a full screen with the desktop window's tabs, so its
+  sync account is in Settings, as Séance's is. In Klabautermann,
+  Settings > Sync signs in to the sync account in place and shows Sync
+  now and how the latest sync went. Planchette's phone bar has the
+  Settings gear the others have. Each product's changelog has the
+  details.
+
+## 1.9.1 to 1.9.5 (2026-10-17 to 2026-12-02)
+
 - Settings, window state and other app data files are written
   through a shared atomic writer that fsyncs the file and its
   directory and writes through symbolic links, so a power loss is less
@@ -27,17 +51,6 @@
 
 ### Changed
 
-- The products' `scripts/build.sh apk --install` names the attached Android
-  devices when it cannot choose one: several ready devices, or an
-  `ANDROID_SERIAL` that is not ready, are listed with their models, and the
-  command to rerun with `ANDROID_SERIAL` is printed.
-- Settings on Android works alike across the suite. Poltergeist's gear
-  opens Settings as a full screen with the desktop window's tabs, so its
-  sync account is in Settings, as Séance's is. In Klabautermann,
-  Settings > Sync signs in to the sync account in place and shows Sync
-  now and how the latest sync went. Planchette's phone bar has the
-  Settings gear the others have. Each product's changelog has the
-  details.
 - Séance and Poltergeist ask for an encrypted SSH key's passphrase when
   the saved one is missing or wrong. Use it for one connection, or choose
   to save it in the vault without replacing the key.

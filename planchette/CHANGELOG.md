@@ -4,16 +4,16 @@ All notable changes to Planchette are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-28
 
 - Releases include an `.rpm` for Fedora and openSUSE, with the same files
   as the `.deb`.
+
 - On Android, Open Server… lists the servers of your Séance sync account
   and edits their files over SSH, as on the desktop and as the sibling
   apps reach the same account on Android. Recover Remote Edits… comes
   with it. The servers dialog fits a phone's screen with the keyboard up.
-- Settings and window state files use the shared atomic writer and
-  write through symbolic links.
+
 - Planchette checks for updates once per launch, as the sibling apps do:
   it asks GitHub whether a newer suite release exists and shows a banner
   when one does. On Android the banner downloads and installs the
@@ -22,7 +22,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   updates turns the check off. Android release builds now declare the
   network permission it needs.
 
+### Added
+
+- On Android, the app bar has a Settings gear beside Commands, as
+  Séance's, Poltergeist's and Klabautermann's phone bars do. Settings
+  was reachable only through Commands before.
+
 ### Changed
+
 - On Android, Back with nothing unsaved leaves the app the system's way,
   with its animation, as Séance, Poltergeist and Klabautermann do. With
   unsaved documents it still keeps them for the next launch (or asks to
@@ -30,10 +37,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   leaving. Returning to an app Android kept in the background, after
   Back or File › Quit, no longer leaves its editors read-only.
 
+## 1.9.1 to 1.9.5 (2026-10-17 to 2026-12-02)
+
+- Settings and window state files use the shared atomic writer and
+  write through symbolic links.
+
 ### Added
-- On Android, the app bar has a Settings gear beside Commands, as
-  Séance's, Poltergeist's and Klabautermann's phone bars do. Settings
-  was reachable only through Commands before.
 - `ghost_editors` package: the external editor registry, its persisted
   codec, per-extension defaults, launcher and Settings section, shared by
   Séance and Poltergeist instead of a copy in each app. Each app keeps its

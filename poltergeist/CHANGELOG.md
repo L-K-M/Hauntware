@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 (2026-12-28)
 
 - **An `.rpm` for Fedora and openSUSE.** Releases include one with the
   same files as the `.deb`.
@@ -21,6 +21,9 @@
   where you register or log in with the server URL, username, password
   and encryption passphrase, followed by Recovery. Back up and sync…
   opens Settings on Sync, and Configure Editors… on Editing.
+
+## 1.9.1 to 1.9.5 (2026-10-17 to 2026-12-02)
+
 - **Links share Séance's queue.** The queue behind `poltergeist://`
   links now lives in the suite's shared core, which Séance's link
   review also uses. Reviewing, discarding and cancelling links work as

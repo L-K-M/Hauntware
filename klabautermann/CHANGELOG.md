@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 (2026-12-28)
 
 - Releases include an `.rpm` for Fedora and openSUSE, with the same files
   as the `.deb`.
@@ -16,6 +16,9 @@
   now and Sign out, and offers the sign-in again when the account asks
   for it. This works in the desktop Settings window too. The Settings
   tabs carry icons, as in Séance and Poltergeist.
+
+## 1.9.5 and earlier
+
 - Settings > Sync can sign this device out of the sync account. It asks
   first and says how many connections it closes, then forgets the
   sign-in and removes the servers that came from the account, with

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 (2026-12-28)
 
 - **An `.rpm` for Fedora and openSUSE.** Releases include one with the
   same files as the `.deb`.
@@ -17,6 +17,15 @@
   changes made here may not have reached the server, Séance says so
   before you confirm. The settings gear's tooltip now reads Settings,
   as in the sibling apps.
+
+- **The Assistant follows the active tab.** It shows the conversation of
+  the terminal you are in, or of the terminal an editor tab belongs to,
+  and no longer has a picker of its own. Each terminal keeps its draft
+  and history, and General is there when no terminal is active. A
+  command from a reply is no longer inserted once you have moved to
+  another terminal.
+
+## 1.9.1 to 1.9.5 (2026-10-17 to 2026-12-02)
 
 - **Return quits from the quit confirmation.** When Séance asks before
   quitting with unsaved files or active sessions, Return now chooses
