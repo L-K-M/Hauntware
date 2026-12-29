@@ -263,6 +263,81 @@ void main() {
     expect(controller.location?.path, '/home/tester/a');
   });
 
+  for (final failed in [false, true]) {
+    final when = failed ? 'after a listing error' : 'during loading';
+    test('cancelling Back $when restores the latest visit', () async {
+      const home = '/home/tester';
+      const child = '$home/child';
+      final (controller, channel) = await boundPane(base.FakePaneLanes(), [
+        child,
+      ]);
+      addTearDown(controller.dispose);
+      controller.navigate(child);
+      await settle();
+      controller.navigate(home);
+      await settle();
+
+      // Both neighbours of the Back target are home. Only the second
+      // visit should still have Back available and no Forward entry.
+      if (failed) {
+        final listing = channel.listings.remove(child)!;
+        controller.goBack();
+        await settle();
+        expect(controller.error, isNotNull);
+        await controller.retry();
+        await settle();
+        expect(controller.error, isNotNull);
+        controller.cancelError();
+        channel.listings[child] = listing;
+      } else {
+        final hold = Completer<void>();
+        channel.holdNext = hold;
+        controller.goBack();
+        await settle();
+        expect(channel.holdNext, isNull);
+        controller.cancelNavigation();
+        hold.complete();
+      }
+      await settle();
+      expect(controller.error, isNull);
+      expect(controller.location?.path, home);
+      expect(controller.canGoBack, isTrue);
+      expect(controller.canGoForward, isFalse);
+
+      controller.goBack();
+      await settle();
+      expect(controller.location?.path, child);
+    });
+  }
+
+  test('cancelling two Back steps restores the original visit', () async {
+    const home = '/home/tester';
+    const child = '$home/child';
+    final (controller, channel) = await boundPane(base.FakePaneLanes(), [
+      child,
+    ]);
+    addTearDown(controller.dispose);
+    controller.navigate(child);
+    await settle();
+    controller.navigate(home);
+    await settle();
+
+    // The optimistic destination has the same path as the last visit.
+    final hold = Completer<void>();
+    channel.holdNext = hold;
+    controller.goBack();
+    controller.goBack();
+    controller.cancelNavigation();
+    hold.complete();
+    await settle();
+
+    expect(controller.location?.path, home);
+    expect(controller.canGoForward, isFalse);
+    controller.goBack();
+    await settle();
+    expect(controller.location?.path, child);
+  });
+
   test('a rebound pane starts a fresh trail', () async {
     final lanes = base.FakePaneLanes();
     final (controller, _) = await boundPane(lanes, ['/home/tester/a']);
