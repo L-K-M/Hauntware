@@ -491,6 +491,46 @@ enforcement flags enabled after this refresh, without drift-skipping.
 Thresholds, minimum repetitions, landed flags, enforcement, and the
 Dart 3.13.4 job pin are unchanged.
 
+## Baseline refresh: runner image rotation (2026-12-29)
+
+`ubuntu-latest` moved from the recorded `20261111.196.1` through
+`20261122.9.1` and `20261129.15.1` to `20261214.36.1`, and main's D12 job
+fails on the stale tier-B runner-image axis with `BENCH_ENFORCE_B` set.
+Three runs on the new image share the complete recorded fingerprint,
+including `AMD EPYC 7763 64-Core Processor`: main runs 52240612990 (at
+36734a52c) and 52538821304 (at bbb6b3ffd), and run 52509537267, a `ci.yml`
+dispatch on the #896 branch at b7e5e1949, whose tree is identical to main
+at 4a8250da5. Its first attempt is the sample; a later rerun of its failed
+jobs is not used. #896 changes only workflows and documentation. Run
+52538821304 also contains #897 and #898; #898 changes the pane
+controller's Back cancellation, and that run's medians (P1 1061.454 ms,
+P2 13850.944 ms, P4 51.016 ms) lie within the range of the other two runs'
+rows.
+
+Pooled medians: P1 1239.674 ms (n=9), P2 13539.628 ms (n=9), and P4
+50.307 ms (n=15). P1 is 16% above the previously recorded median, at the
+level of the 2026-10-31 and 2026-11-08 refreshes; its nine rows spread
+from 1006 to 1620 ms. The December runs on other CPUs show no slowdown:
+the P1 median went from 1083.9 ms (47007976353) to 1041.4 ms (52518583573)
+on `AMD EPYC 9V74`, and from 508.4 to 537.0 ms (47180828577, 47443094112,
+48063620073) to 480.1 ms (52538794052) on `Intel(R) Xeon(R) 6975P-C`. P6
+still has no entry: all nine rows errored at 765 to 802 captured frames
+against the required minimum of 1800.
+
+Four new-image runs were excluded: 50129181722 ran on `AMD EPYC 9V45`,
+52518583573 on `AMD EPYC 9V74`, 52538794052 on `Intel(R) Xeon(R)
+6975P-C`, and 50141342107, also on `6975P-C`, has no tier-B rows.
+
+P5's first file moves from `entry-04105.txt` to `entry-06151.txt`, and its
+calibrated scenario config with it. All five new-image runs on AMD CPUs
+record that file; both runs on `6975P-C` record `entry-01935.txt`, so P5
+keeps drift-skipping its budget on those hosts. The pooled tier-A medians
+are P3 605.417 ms, P5 610.805 ms, and P7 16607.331 entries/s (n=15 each);
+all pass the unchanged budgets. Each included artifact passes all six
+landed comparisons with both enforcement flags set after this refresh,
+without drift-skipping. Thresholds, landed flags, and enforcement are
+unchanged.
+
 ## Baseline refresh: runner image rotation (2026-11-15)
 
 Main run 43627319868 first reported the controlled `ubuntu-latest`
