@@ -4,6 +4,7 @@
 library;
 
 import 'line_operations.dart' show LineEdit;
+import 'text_metrics.dart' show displayColumnFor;
 
 enum IndentStyle { tabs, spaces }
 
@@ -141,7 +142,16 @@ LineEdit indentLines(
     if (indentation.style == IndentStyle.tabs) {
       insert = '\t';
     } else {
-      final column = _visualColumn(text, firstLine, start, indentation.width);
+      // The same columns the status bar shows, so wide and combining
+      // characters reach the tab stop they appear at. It counts from 1.
+      final column =
+          displayColumnFor(
+            text,
+            firstLine,
+            start,
+            tabWidth: indentation.width,
+          ) -
+          1;
       insert = ' ' * (indentation.width - column % indentation.width);
     }
     final caret = start + insert.length;
@@ -336,14 +346,4 @@ List<int> _touchedLineStarts(String text, int start, int end) {
     newline = text.indexOf('\n', newline + 1);
   }
   return starts;
-}
-
-int _visualColumn(String text, int lineStart, int offset, int tabWidth) {
-  var column = 0;
-  for (var i = lineStart; i < offset; i++) {
-    column = text.codeUnitAt(i) == 0x09
-        ? column + tabWidth - column % tabWidth
-        : column + 1;
-  }
-  return column;
 }
