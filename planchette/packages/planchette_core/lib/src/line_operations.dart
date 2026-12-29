@@ -100,9 +100,16 @@ LineEdit? moveLines(
       );
       shift = neighbour.length + separator.length;
   }
-  // A selection that ended at the start of the following line loses that
-  // newline when the block becomes the last line.
-  int moved(int offset) => math.min(offset + shift, result.length);
+  // A whole-line selection ends after the break at its destination.
+  // That break can be shorter, longer or absent on the last line.
+  int moved(int offset) {
+    if (offset > lines.end && text.codeUnitAt(offset - 1) == _newline) {
+      final end = lines.end + shift;
+      return end + lineSeparatorAt(result, end).length;
+    }
+    return math.min(offset + shift, result.length);
+  }
+
   return LineEdit(result, moved(base), moved(extent));
 }
 
