@@ -113,6 +113,16 @@ void main() {
       expect(tab('\t|x', const Indentation.spaces()), '\t    |x');
     });
 
+    test('Tab follows display columns while selections use UTF-16', () {
+      expect(tab('中|x'), '中  |x');
+      expect(tab('😀|x'), '😀  |x');
+      expect(tab('e\u0301|x'), 'e\u0301   |x');
+      expect(tab('a\t中]xy[z'), 'a\t中  |z');
+      expect(tab('a\t中[xy]z'), 'a\t中  |z');
+      expect(tab('a\n中|x', const Indentation.spaces(3)), 'a\n中 |x');
+      expect(tab('中|x', const Indentation.tabs()), '中\t|x');
+    });
+
     test('a caret inserts a tab in tab-indented documents', () {
       expect(tab('a|b', const Indentation.tabs()), 'a\t|b');
     });
