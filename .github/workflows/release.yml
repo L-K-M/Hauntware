@@ -536,9 +536,10 @@ jobs:
   # The apps, once per client platform — `flutter build` is host-locked,
   # hence a matrix over runners per product. fail-fast stays off so one
   # platform's breakage doesn't cancel the others: each leg attaches its
-  # own assets to the shared draft. CI compiles the same matrices on
-  # main/PRs (ci.yml — keep the two in step), so a tag should never be
-  # the first time a client platform builds.
+  # own assets to the shared draft. CI compiles the Linux, Windows and
+  # Android legs on main/PRs (ci.yml; keep the two in step). Its Apple
+  # legs run only when started by hand, so a tag can be the first time
+  # these build: the macOS legs here run every macOS client check ci.yml has.
   client_planchette:
     name: Planchette client (${{ matrix.target }})
     needs: [test, flutter]
@@ -663,6 +664,17 @@ jobs:
         if: matrix.target == 'android'
         working-directory: planchette/app/planchette_app
         run: bash "$GITHUB_WORKSPACE/scripts/verify-android-version.sh"
+      # Native-asset frameworks must not land on embedded ones, and the app
+      # must pass the codesign check scripts/build.sh --install runs.
+      - name: Verify macOS app bundle
+        if: matrix.target == 'macos'
+        working-directory: planchette/app/planchette_app
+        run: bash "$GITHUB_WORKSPACE/scripts/verify-macos-app.sh"
+      # The flutter job runs these on Linux only.
+      - name: Native-platform app regressions
+        if: matrix.target == 'macos'
+        working-directory: planchette/app/planchette_app
+        run: flutter test --no-pub
       - name: Native keyboard modifiers
         if: matrix.target == 'macos'
         working-directory: planchette
@@ -1154,6 +1166,12 @@ jobs:
           LD_LIBRARY_PATH: ${{ github.workspace }}/seance/app/seance_app/build/linux/x64/release/bundle/lib
           SEANCE_NATIVE_PTY_REQUIRED: '1'
         run: flutter test --no-pub test/local_shell_native_test.dart
+      # Native-asset frameworks must not land on embedded ones, and the app
+      # must pass the codesign check scripts/build.sh --install runs.
+      - name: Verify macOS app bundle
+        if: matrix.target == 'macos'
+        working-directory: seance/app/seance_app
+        run: bash "$GITHUB_WORKSPACE/scripts/verify-macos-app.sh"
       - name: Test native accessibility lifecycle
         if: matrix.target == 'macos'
         working-directory: seance
@@ -1423,6 +1441,12 @@ jobs:
             echo "::error::pubspec.lock drift after build: $drift_flat" >&2
             exit 1
           fi
+      # Native-asset frameworks must not land on embedded ones, and the app
+      # must pass the codesign check scripts/build.sh --install runs.
+      - name: Verify macOS app bundle
+        if: matrix.target == 'macos'
+        working-directory: poltergeist/app/poltergeist_app
+        run: bash "$GITHUB_WORKSPACE/scripts/verify-macos-app.sh"
       - name: Test native accessibility lifecycle
         if: matrix.target == 'macos'
         working-directory: poltergeist
@@ -1557,9 +1581,10 @@ jobs:
   # Klabautermann's preview clients (docs/design/klabautermann, decision
   # 16; 04 §12.1): client_poltergeist's matrix and steps with the two
   # native macOS fixtures of client_seance, as ci.yml's
-  # klabautermann_client builds them. Until v1 every asset name carries
-  # the preview label; the .deb keeps Debian's versioned filename and the
-  # identities (app id, binary, desktop file) never carry it.
+  # klabautermann_client and klabautermann_client_apple build them. Until
+  # v1 every asset name carries the preview label; the .deb keeps Debian's
+  # versioned filename and the identities (app id, binary, desktop file)
+  # never carry it.
   client_klabautermann:
     name: Klabautermann client (${{ matrix.target }})
     needs: [test, flutter]

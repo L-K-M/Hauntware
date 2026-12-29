@@ -330,7 +330,8 @@ MVP technical prerequisites (not features, listed because they drive the cut):
 - Docker, systemd, cron and firewall rules in `DangerLinter` (AI-01, c2 §6);
 - small chart and virtualized log-viewer widgets (c3 §5);
 - product registration in scripts, release tool and CI (c4 §1): the client
-  matrix builds on every PR (owner decision Q15), and the release job and
+  matrix builds on every PR (owner decision Q15; since 2026-12-28 its Apple
+  legs run only for releases and by hand), and the release job and
   manifest entries land at M4 for the preview releases (owner decision Q16).
 
 Where the plan accepts a temporary copy instead of an extraction, it records

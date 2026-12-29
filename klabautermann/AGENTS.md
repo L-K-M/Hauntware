@@ -65,10 +65,12 @@ flutter pub get && flutter analyze && flutter test
 
 CI (`.github/workflows/ci.yml` at the repository root) analyzes and tests
 the workspace packages and the app on every PR, and its
-`klabautermann_client` job builds all five clients with release launch
-checks, Linux packaging and the macOS fixtures. Suite releases ship
-them as previews (`release.yml`'s `client_klabautermann` job), with
-asset names starting `klabautermann-preview-` until v1.
+`klabautermann_client` job builds the Android, Linux and Windows clients
+with release launch checks and Linux packaging. `klabautermann_client_apple`
+builds macOS and iOS and runs the macOS fixtures, only when started by
+hand. Suite releases ship all five as previews (`release.yml`'s
+`client_klabautermann` job), with asset names starting
+`klabautermann-preview-` until v1.
 
 On macOS, after `flutter build macos` (or with `FLUTTER_ROOT` pointing at
 an SDK with its macOS release engine cached), `scripts/test-macos-keyboard.sh`,
