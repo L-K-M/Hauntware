@@ -78,6 +78,7 @@ class _QuiescentSnapshot {
     this.selection,
     this.selectionHistory,
     this.committedLocation,
+    this.historyIndex,
   );
 
   final PaneLocation? location;
@@ -91,6 +92,7 @@ class _QuiescentSnapshot {
   /// Browsing's commit-gated drop never fires off a location the pane
   /// only visited optimistically (02 §7).
   final PaneLocation? committedLocation;
+  final int historyIndex;
 }
 
 /// The prior binding a `replace` rebind keeps alive until its candidate
@@ -120,6 +122,7 @@ class _BindingRollback {
     required this.selectionHistory,
     required this.history,
     required this.historyIndex,
+    required this.committedHistoryIndex,
     required this.filterQuery,
     required this.filterFieldOpen,
     required this.showHidden,
@@ -142,6 +145,7 @@ class _BindingRollback {
   final SelectionHistory<_RowKey> selectionHistory;
   final List<_TrailStop> history;
   final int historyIndex;
+  final int committedHistoryIndex;
   final String filterQuery;
   final bool filterFieldOpen;
   final bool showHidden;
@@ -957,6 +961,10 @@ class PaneController extends ChangeNotifier {
   /// starts an empty trail, the same data-loss rule as the filter).
   final List<_TrailStop> _history = <_TrailStop>[];
   int _historyIndex = -1;
+
+  // A failed listing (even after Retry) leaves this on the last
+  // accepted visit. Several visits can have exactly the same path.
+  int _committedHistoryIndex = -1;
 
   /// 02 §2.1's path-field session (`go.editPath`/`go.toFolder`): the
   /// flag the view swaps the segment bar for the editable field on, the
@@ -2016,15 +2024,12 @@ class PaneController extends ChangeNotifier {
     // publishing so listeners never see owned rows flagged stale.
     _staleRows = false;
     _applyEntries(_filteredListing());
-    // Reconcile the trail with the restored location: the index was
-    // moved at issue time, so it names the just-cancelled target. The
-    // restored location was recorded when the user navigated to it —
-    // the nearest matching entry below the index (a cancelled push) or
-    // above it (a cancelled traversal) becomes current. A cancelled
-    // user navigation thereby survives as forward history: Esc then
-    // Forward re-attempts it, like a browser's stop-then-forward.
-    final restored = _location;
-    if (restored != null) _moveHistoryTo(restored);
+    // Keep cancelled pushes available to Forward, but return to the
+    // exact visit we left even if Back crossed several matching paths.
+    final restored = snapshot?.location;
+    if (snapshot != null && restored != null) {
+      _moveHistoryTo(restored, snapshot.historyIndex);
+    }
     final answered = _answeredGeneration;
     _issuedGeneration++;
     _answeredGeneration = _issuedGeneration;
@@ -2066,9 +2071,8 @@ class PaneController extends ChangeNotifier {
 
   /// 02 §2.1's Back (Alt+Left; ⌘[ and ⌘← on macOS): reissues the
   /// previous trail entry through the SAME navigation seam a typed path
-  /// takes — generation bump, stale-answer drop, optimistic location —
-  /// after walking the index so a later Forward still names where the
-  /// user was heading.
+  /// takes. The index moves with the request, so Forward still names
+  /// the visit the user just left.
   void goBack() {
     if (_disposed || !canGoBack) return;
     _traverseHistory(-1);
@@ -2087,14 +2091,14 @@ class PaneController extends ChangeNotifier {
   void _traverseHistory(int step) {
     _rememberCursor();
     final from = _location?.path;
-    _historyIndex += step;
-    final stop = _history[_historyIndex];
+    final index = _historyIndex + step;
+    final stop = _history[index];
     final path = stop.location.path;
     _issueNavigation(
       stop.location,
       path,
       _channel!,
-      historyTraversal: true,
+      traversalIndex: index,
       reveal:
           stop.cursorPath ?? (from == null ? null : _childToward(path, from)),
     );
@@ -2351,16 +2355,21 @@ class PaneController extends ChangeNotifier {
     // publishing, so listeners never see owned rows flagged stale.
     _staleRows = false;
     _applyEntries(_filteredListing());
-    _moveHistoryTo(committed);
+    _moveHistoryTo(committed, _committedHistoryIndex);
     notifyListeners();
     _rewatchRestored(relistIfStale: true);
   }
 
-  /// Moves the trail's index to the entry nearest the current one that
-  /// names [location], looking below it first (a cancelled push), then
-  /// above (a cancelled traversal). The trail itself stays intact.
-  void _moveHistoryTo(PaneLocation location) {
+  /// Prefer the original visit. If a new navigation truncated that
+  /// branch, fall back to the nearest surviving stop for this folder.
+  void _moveHistoryTo(PaneLocation location, int visit) {
     if (_history.isEmpty) return;
+    if (visit >= 0 &&
+        visit < _history.length &&
+        _history[visit].location == location) {
+      _historyIndex = visit;
+      return;
+    }
     final origin = _historyIndex.clamp(0, _history.length - 1);
     for (var delta = 0; delta < _history.length; delta++) {
       final below = origin - delta;
@@ -4362,6 +4371,7 @@ class PaneController extends ChangeNotifier {
     _committedLocation = null;
     _history.clear();
     _historyIndex = -1;
+    _committedHistoryIndex = -1;
     _pathFieldOpen = false;
     _sortedListing = const [];
     // The transient lenses die with the session like the listing and
@@ -4640,6 +4650,7 @@ class PaneController extends ChangeNotifier {
           selectionHistory: _selectionHistory,
           history: List.of(_history),
           historyIndex: _historyIndex,
+          committedHistoryIndex: _committedHistoryIndex,
           filterQuery: _filterQuery,
           filterFieldOpen: _filterFieldOpen,
           showHidden: _showHidden,
@@ -4667,6 +4678,7 @@ class PaneController extends ChangeNotifier {
       // a new binding starts a fresh trail.
       _history.clear();
       _historyIndex = -1;
+      _committedHistoryIndex = -1;
       _pathFieldOpen = false;
       _sortedListing = const [];
       // A replaced binding drops the transient lenses with its listing —
@@ -4777,7 +4789,7 @@ class PaneController extends ChangeNotifier {
     PaneLocation target,
     String path,
     AppBrowseChannel channel, {
-    bool historyTraversal = false,
+    int? traversalIndex,
     String? reveal,
   }) {
     _cancelActivationRefresh();
@@ -4824,16 +4836,17 @@ class PaneController extends ChangeNotifier {
       // this location's rename verb closed.
       _renameInFlight = false;
     }
-    if (!historyTraversal && target != _location) {
+    final previousIndex = _historyIndex;
+    if (traversalIndex != null) {
+      _historyIndex = traversalIndex;
+    } else if (target != _location) {
       _rememberCursor();
       // 02 §2.1's branch semantics: a user-driven navigation to a new
       // location truncates the forward entries and records the target
       // at issue time — an interrupted or failed navigation stays in
       // the trail too (the failure IS a location the user tried to
       // visit), matching browser history. A same-location re-list
-      // (refresh, recovery re-list) records nothing; Back/Forward set
-      // the index before issuing and arrive flagged, so they record
-      // nothing either.
+      // (refresh, recovery re-list) records nothing.
       if (_historyIndex < _history.length - 1) {
         _history.removeRange(_historyIndex + 1, _history.length);
       }
@@ -4854,6 +4867,7 @@ class PaneController extends ChangeNotifier {
         _selection,
         _selectionHistory,
         _committedLocation,
+        previousIndex,
       );
     }
     if (_location != target) {
@@ -4942,6 +4956,7 @@ class PaneController extends ChangeNotifier {
       // generation check above already pins `_location` to this
       // navigation's target.
       _committedLocation = _location;
+      _committedHistoryIndex = _historyIndex;
       final committed = _location;
       if (committed != null && generation != _watchRefreshGeneration) {
         onLocationCommitted?.call(
@@ -5190,6 +5205,7 @@ class PaneController extends ChangeNotifier {
       ..clear()
       ..addAll(rollback.history);
     _historyIndex = rollback.historyIndex;
+    _committedHistoryIndex = rollback.committedHistoryIndex;
     _connectionStatus = rollback.connectionStatus;
     _recovery = rollback.recovery;
     _channel = rollback.channel;
