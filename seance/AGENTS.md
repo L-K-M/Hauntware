@@ -315,8 +315,9 @@ docker build -f packages/seance_sync_server/Dockerfile -t seance-sync .
 
 CI runs all of the above (`../.github/workflows/ci.yml`): dart analyze+test,
 flutter analyze+test, the Docker build, and a client build matrix that
-compiles the app for android/linux/macos/ios/windows on their native runners
-(the same matrix release.yml packages and publishes — keep the two in step).
+compiles the app for android/linux/windows on their native runners. The
+macos/ios legs run only when started by hand. release.yml packages and
+publishes all five; keep the two in step.
 
 **Helper scripts** (family conventions shared with the sibling repos):
 

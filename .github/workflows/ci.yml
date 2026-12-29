@@ -156,8 +156,9 @@ jobs:
   # (scripts/ci-affected-products.py): a Klabautermann-only change skips
   # every Planchette, Séance and Poltergeist leg. Main pushes and manual
   # runs still build every product, so main stays the full-coverage
-  # record. The shared gates above and the detector-filtered legs below
-  # are not gated.
+  # record for Linux, Windows and Android; Apple targets build only by
+  # hand and in releases. The shared gates above and the
+  # detector-filtered legs below are not gated.
   affected:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     name: Detect affected products

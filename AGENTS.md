@@ -91,7 +91,8 @@ Child release scripts forward to root. One tag builds all 19 clients and the
 sync server; publication follows every gate and artifact/checksum validation.
 A release is a separate explicit task. Do not cut tags during migration.
 
-CI preserves native macOS fixtures, required real Linux PTY verification,
+CI preserves native macOS fixtures (manual runs and releases only, see
+"Mac checks on GitHub"), required real Linux PTY verification,
 Poltergeist SSH/server integration, import/protocol/license/local-dependency
 guards and historical benchmark validation. Keep main CI runs uncancelled.
 

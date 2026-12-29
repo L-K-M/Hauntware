@@ -128,12 +128,13 @@ scripts/build.sh android    # stage dist/planchette-android.apk; --install uses 
 ```
 
 CI (`../.github/workflows/ci.yml`) runs Dart analyze+test on every push/PR
-on three OSes, shared-editor/app analysis and tests on Linux, and release
-builds on Android and all three desktop platforms. Android also runs native
-document-provider I/O tests. macOS runs native keyboard, accessibility
-and back buffer cache fixtures (Séance's
-docs/macos-surface-cache-crash.md explains the last); Linux validates its
-installable packages.
+on Linux and Windows, shared-editor/app analysis and tests on Linux, and
+release builds on Android, Linux and Windows. Android also runs native
+document-provider I/O tests; Linux validates its installable packages.
+The macOS tests, build and native keyboard, accessibility and back buffer
+cache fixtures (Séance's docs/macos-surface-cache-crash.md explains the
+last) run only when started by hand; releases repeat all but the
+`planchette_core` tests on a Mac.
 
 ## Releasing
 

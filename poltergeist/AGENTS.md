@@ -77,7 +77,8 @@ scripts/build.sh --install  # build + install the app for this host, and
 ```
 
 CI (`.github/workflows/ci.yml`) runs Dart and Flutter analyze+test on every
-push/PR. Its client matrix compiles all five platform projects.
+push/PR. Its client matrix compiles the Android, Linux and Windows projects;
+the macOS and iOS legs run only when started by hand and in releases.
 
 ## Releasing
 
@@ -143,9 +144,10 @@ copies of the standalone workflows, kept only because tests and
     (discovered dynamically, so adding a package needs no workflow edit).
   - `detect` job + guarded `flutter` and `client` jobs: skipped until
     `app/poltergeist_app` exists, then analyze/test plus a compile of every
-    client platform (android / linux x64 / macos / ios / windows) on native
-    runners, including the Linux `.deb`/AppImage packaging step. Keep this
-    matrix in step with `release.yml`'s.
+    client platform (android / linux x64 / windows; macos / ios only when
+    started by hand) on native runners, including the Linux
+    `.deb`/AppImage packaging step. Keep this matrix in step with
+    `release.yml`'s.
 - **`.github/workflows/zai-code-review.yml`** — automated GLM review on every
   non-draft PR from a same-repo branch. Treat its findings per the policy in
   [CLAUDE.md](CLAUDE.md): apply, decline with reasons, or refute with
