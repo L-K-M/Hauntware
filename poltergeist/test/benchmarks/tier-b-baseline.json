@@ -1,29 +1,29 @@
 {
   "schema": "poltergeist-d12-baseline-2",
   "fingerprint": {
-    "runnerImage": "ubuntu-latest@20261214.36.1",
+    "runnerImage": "ubuntu-latest@20261220.41.1",
     "arch": "linux_x64",
     "dartVersion": "3.13.2 (stable) (Tue Aug 25 01:01:12 2026 -0700) on \"linux_x64\"",
     "flutterVersion": "3.47.2",
     "mode": "profile",
-    "cpuModel": "AMD EPYC 7763 64-Core Processor",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
     "scenarioConfig": null
   },
   "scenarios": {
     "P1": {
-      "median": 1239.674,
+      "median": 963.959,
       "unit": "ms",
       "repetitions": 9,
       "scenarioConfig": "local-entries-10000-first-paint"
     },
     "P2": {
-      "median": 13539.628,
+      "median": 10235.912,
       "unit": "ms",
       "repetitions": 9,
       "scenarioConfig": "local-entries-100000-first-paint"
     },
     "P4": {
-      "median": 50.307,
+      "median": 42.329,
       "unit": "ms",
       "repetitions": 15,
       "scenarioConfig": "local-tabs-5-entries-10000-tab-switch"
