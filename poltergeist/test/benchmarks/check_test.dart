@@ -1153,7 +1153,7 @@ void main() {
       expect(calibration, isNotNull);
       expect(
         calibration!.runnerImage,
-        'ubuntu-latest@20261214.36.1',
+        'ubuntu-latest@20261220.41.1',
       );
       expect(calibration.arch, 'linux_x64');
       expect(
@@ -1163,7 +1163,7 @@ void main() {
       );
       expect(calibration.flutterVersion, isNull);
       expect(calibration.mode, 'aot');
-      expect(calibration.cpuModel, 'AMD EPYC 7763 64-Core Processor');
+      expect(calibration.cpuModel, 'AMD EPYC 9V74 80-Core Processor');
       expect(calibration.scenarioConfig, isNull);
       // Derive the tier-A ids from the catalog and pin the set: a future
       // tier-A scenario added unlanded must fail here, not slip past a
@@ -1224,7 +1224,7 @@ void main() {
         'p5/v1;drop=/home/poltergeist/bench/fixtures/entries-10000;'
         'kind=directory;root-entries=10000;'
         'first-file=/home/poltergeist/bench/fixtures/entries-10000/'
-        'entry-06151.txt;warmups=2;repetitions=5;start=lease+first-byte;'
+        'entry-08862.txt;warmups=2;repetitions=5;start=lease+first-byte;'
         'hash=off',
       );
       expect(
@@ -1285,10 +1285,13 @@ void main() {
       expect(baseline.fingerprint.dartVersion, isNotNull);
       expect(
         baseline.fingerprint.runnerImage,
-        'ubuntu-latest@20261214.36.1',
+        'ubuntu-latest@20261220.41.1',
       );
       expect(baseline.fingerprint.arch, isNotNull);
-      expect(baseline.fingerprint.cpuModel, isNotNull);
+      expect(
+        baseline.fingerprint.cpuModel,
+        'AMD EPYC 9V74 80-Core Processor',
+      );
       // scenarioConfig is a per-scenario axis; the baseline schema
       // rejects a job-wide claim — each entry records its own instead.
       expect(baseline.fingerprint.scenarioConfig, isNull);
@@ -1337,19 +1340,19 @@ void main() {
       // Pin values too so an edited median, repetition count, or config
       // fails alongside a dropped or fabricated entry. The configs are
       // the ones the cited pooled artifacts actually recorded.
-      expect(baseline.scenarios['P1']!.median, 1239.674);
+      expect(baseline.scenarios['P1']!.median, 963.959);
       expect(baseline.scenarios['P1']!.repetitions, 9);
       expect(
         baseline.scenarios['P1']!.scenarioConfig,
         'local-entries-10000-first-paint',
       );
-      expect(baseline.scenarios['P2']!.median, 13539.628);
+      expect(baseline.scenarios['P2']!.median, 10235.912);
       expect(baseline.scenarios['P2']!.repetitions, 9);
       expect(
         baseline.scenarios['P2']!.scenarioConfig,
         'local-entries-100000-first-paint',
       );
-      expect(baseline.scenarios['P4']!.median, 50.307);
+      expect(baseline.scenarios['P4']!.median, 42.329);
       expect(baseline.scenarios['P4']!.repetitions, 15);
       expect(
         baseline.scenarios['P4']!.scenarioConfig,

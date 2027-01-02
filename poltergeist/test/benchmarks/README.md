@@ -491,6 +491,36 @@ enforcement flags enabled after this refresh, without drift-skipping.
 Thresholds, minimum repetitions, landed flags, enforcement, and the
 Dart 3.13.4 job pin are unchanged.
 
+## Baseline refresh: runner image rotation (2027-01-02)
+
+`ubuntu-latest` moved from the recorded `20261214.36.1` to
+`20261220.41.1`. Main run 53283731083 failed on the stale tier-B
+runner-image axis with `BENCH_ENFORCE_B` set; its tier-A budgets only
+drift-skipped. The new image initially served different CPUs, so the
+reference fingerprint moves to `AMD EPYC 9V74 80-Core Processor`, shared
+by side-branch dispatches 53302710292, 53306556062, and 53318761045 on
+`bench/t0647-d12-sample` at main's tip 32d4a9232. Side dispatches never
+write drift state, and each was cancelled after its D12 artifact uploaded.
+
+Pooled medians are P1 963.959 ms (n=9), P2 10235.912 ms (n=9), and P4
+42.329 ms (n=15). The faster 9V74 host lowers all three medians; this is
+not a cross-CPU comparison. P6 still has no entry: all nine rows errored
+against the required minimum of 1800 captured frames.
+
+All three included artifacts record P5's first file as `entry-08862.txt`,
+so its calibrated scenario config moves with the new image. The pooled
+tier-A medians are P3 497.340 ms, P5 495.051 ms, and P7 20594.974
+entries/s (n=15 each); all pass the unchanged budgets. Each included
+artifact passes all six landed comparisons with both enforcement flags
+set after this refresh, without drift-skipping. Thresholds, landed flags,
+and enforcement are unchanged.
+
+Main run 53283731083 ran on `INTEL(R) XEON(R) PLATINUM 8573C` and was
+excluded. Dispatches 53304644291 and 53316950864 ran on `AMD EPYC 9V45`,
+53309449431 and 53314478329 on `AMD EPYC 7763`, and 53312460450 on the
+old image with `Intel(R) Xeon(R) 6975P-C`. None contributes rows to this
+baseline; those CPUs retain the CPU-axis notice.
+
 ## Baseline refresh: runner image rotation (2026-12-29)
 
 `ubuntu-latest` moved from the recorded `20261111.196.1` through
