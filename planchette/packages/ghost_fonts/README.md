@@ -83,7 +83,6 @@ Unmodified release files, except the Iosevka builds:
 | Iosevka Term | [be5invis/Iosevka v34.9.0](https://github.com/be5invis/Iosevka/releases/tag/v34.9.0) | `PkgTTF-Unhinted-IosevkaTerm-34.9.0.zip` (`b11472aab68b01d5936758962af8da5902ebbb7f8311303236f5e1023a4bee45`) |
 | JetBrains Mono | [JetBrains/JetBrainsMono v2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304) | `JetBrainsMono-2.304.zip` (`6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf`), `fonts/ttf/` |
 | Fira Code | [tonsky/FiraCode 6.2](https://github.com/tonsky/FiraCode/releases/tag/6.2) | `Fira_Code_v6.2.zip` (`0949915ba8eb24d89fd93d10a7ff623f42830d7c5ffc3ecbf960e4ecad3e3e79`), `ttf/` |
-| Maple Mono | [subframe7536/maple-font v7.9](https://github.com/subframe7536/maple-font/releases/tag/v7.9) | `MapleMono-TTF.zip` (`3a35f8f0669bef3dded9df208cc4526a6f7573210e134816e9084a8981271d75`) |
 | Ioskeley Mono Term | [ahatem/IoskeleyMono v2.1.0](https://github.com/ahatem/IoskeleyMono/releases/tag/v2.1.0) | `IoskeleyMono-Term.zip` (`a45f766d60fb7f1ed244ecd456a890d68cad8bd480f7803325d04133995bc000`), `Normal/Unhinted/` |
 
 The additional releases, exact archive members, source/license SHA-256 and
@@ -91,6 +90,7 @@ shipped-file SHA-256 are pinned in [`tool/font_releases.json`](tool/font_release
 
 | Families | Release |
 | --- | --- |
+| Maple Mono | [subframe7536/maple-font v8.1](https://github.com/subframe7536/maple-font/releases/tag/v8.1), default-width TTFs |
 | Cascadia Code | [microsoft/cascadia-code v2407.24](https://github.com/microsoft/cascadia-code/releases/tag/v2407.24) |
 | Victor Mono | [rubjo/victor-mono v1.5.6](https://github.com/rubjo/victor-mono/releases/tag/v1.5.6), nested `public/VictorMonoAll.zip` |
 | Lilex | [mishamyrt/Lilex 2.630](https://github.com/mishamyrt/Lilex/releases/tag/2.630) |
@@ -143,10 +143,6 @@ c64ca0716c5164324351b5087544215df56e0424526021f4f1f5053f4167e9bf  fonts/Ioskeley
 4039d5ce0ed225bf9c8b2c8c6436290ae2f356b7e90d70fa666227238324aa3b  fonts/JetBrainsMono/JetBrainsMono-BoldItalic.ttf
 9d0a1f7a708e6af183f1193b7e81d40da294f5c67682c085d8401c60aac8ded4  fonts/JetBrainsMono/JetBrainsMono-Italic.ttf
 a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f  fonts/JetBrainsMono/JetBrainsMono-Regular.ttf
-e0623db6219886ce8906f440b9668acc7fab96b94e4036ac7a27809cd4bb72d7  fonts/MapleMono/MapleMono-Bold.ttf
-c9d6a8f203c86409aa63eb2b5716bd854819e481a8bdbe0bba1f7a476e59080f  fonts/MapleMono/MapleMono-BoldItalic.ttf
-fde2a23a7062923761ac0e3c718718c181bdb9865325430175819eb55a495e90  fonts/MapleMono/MapleMono-Italic.ttf
-369583f0b555f33bdb6fdbcc2a6840a7a61a1d72c008a57a665baa36d7d5adf6  fonts/MapleMono/MapleMono-Regular.ttf
 ```
 
 Check with `sha256sum --check` after replacing a file, and update both tables.

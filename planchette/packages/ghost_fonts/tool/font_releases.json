@@ -1,5 +1,40 @@
 [
   {
+    "url": "https://github.com/subframe7536/maple-font/releases/download/v8.1/MapleMono-TTF.zip",
+    "sha256": "8513d79025351263146c794f78704cc3f1e69ea3e5ead772ddeec3344a3b71d5",
+    "license": {
+      "source": "LICENSE.txt",
+      "sha256": "eb2d28d2e565a0757e3d64e34ebb452e75a0cad87c0ab3faf4e08ba7596de902"
+    },
+    "families": [
+      {
+        "name": "Maple Mono",
+        "files": [
+          {
+            "member": "MapleMono-Regular.ttf",
+            "path": "fonts/MapleMono/MapleMono-Regular.ttf",
+            "sha256": "e3ae4122b113e969429ea520ca3ce5ee40ad8e93433ef6a30b8eb711ff0e7db0"
+          },
+          {
+            "member": "MapleMono-Bold.ttf",
+            "path": "fonts/MapleMono/MapleMono-Bold.ttf",
+            "sha256": "6188bf5ee0928e1b4b7d1e8d2e816d800cc592974e2f9e158875c61de6aa1695"
+          },
+          {
+            "member": "MapleMono-Italic.ttf",
+            "path": "fonts/MapleMono/MapleMono-Italic.ttf",
+            "sha256": "46fbdc4d99ce3dd0a410971f4b92805465b938737ff6417f978a44df8d2cddfa"
+          },
+          {
+            "member": "MapleMono-BoldItalic.ttf",
+            "path": "fonts/MapleMono/MapleMono-BoldItalic.ttf",
+            "sha256": "16e0be8b956f9a1e6fd39eea88e755a8f659d02289820de6b6cfea85781226c0"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "url": "https://github.com/microsoft/cascadia-code/releases/download/v2407.24/CascadiaCode-2407.24.zip",
     "sha256": "e67a68ee3386db63f48b9054bd196ea752bc6a4ebb4df35adce6733da50c8474",
     "license": {

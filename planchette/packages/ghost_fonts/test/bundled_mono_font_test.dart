@@ -95,6 +95,27 @@ void main() {
     expect(font.hasProgrammingLigatures, isTrue);
   });
 
+  test('Maple Mono tag ligatures toggle without moving columns', () async {
+    final family = BundledMonoFont.mapleMono.family;
+    final enabled = MonoLigatures.on.featuresFor(family);
+    final disabled = MonoLigatures.off.featuresFor(family);
+    for (final tag in ['[BUG]', '[REVIEW]']) {
+      expect(
+        listEquals(
+          await _render(family, tag, features: enabled),
+          await _render(family, tag, features: disabled),
+        ),
+        isFalse,
+        reason: tag,
+      );
+      expect(
+        _layout(family, tag, features: enabled).maxIntrinsicWidth,
+        _layout(family, tag, features: disabled).maxIntrinsicWidth,
+        reason: tag,
+      );
+    }
+  });
+
   group('each bundled family', () {
     for (final font in BundledMonoFont.values) {
       test('${font.displayName} is declared and fixed-width', () {
